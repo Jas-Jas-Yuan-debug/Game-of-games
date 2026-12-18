@@ -59,6 +59,12 @@ try {
     const test=await page.evaluate(([a,n])=>window.simulate(a,n,0),[i*count,count]);
     results.push(...test.scores);
   }
+  if (battle) {
+    const hit=results.filter(r=>r.loss>0);
+    console.log('Damage-free wins',results.filter(r=>r.win && r.loss===0).length,'/',results.length);
+    console.log('HP losses by encounter',hit.map(r=>[r.id,+r.loss.toFixed(2)]));
+    console.log('Mean combat seconds',(results.reduce((sum,r)=>sum+r.seconds,0)/results.length).toFixed(2));
+  }
   console.log('Validation wins',results.filter(r=>r.win).length,'/',results.length);
   for(let i=0;i<count;i++) console.log(i,results.filter(r=>r.id===i).map(r=>r.score).join(' '));
 }finally{await browser.close()}

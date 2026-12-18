@@ -70,6 +70,16 @@ function makeActor(prototype,placement) {
       if(shared && shared.bones.length===rig.bones.length && rig.bones.every((bone,i)=>bone===shared.bones[i]))o.skeleton=shared;
       else palettes.set(rig.boneInverses,rig);
     }
+    const look=placement.wardrobe;
+    if(look){
+      if(!look.details && /Portrait[_ ]details/.test(o.name+' '+o.parent.name))o.visible=false;
+      const label=o.material.name;
+      const tint=label.includes('Tailored wool')?look.coat:label.includes('Hair fibres')?look.hair:null;
+      if(tint){
+        o.material=o.material.clone();
+        o.material.color.multiply(new THREE.Color().setRGB(...tint,THREE.SRGBColorSpace));
+      }
+    }
     o.castShadow=true;o.receiveShadow=true;
     const shapes=o.morphTargetDictionary;
     if(shapes && ('jaw' in shapes || 'purse' in shapes))mouthParts.push(o);
@@ -98,6 +108,7 @@ function makeActor(prototype,placement) {
     previous=move;
     if(active===found)return;
     found.reset();
+    if(move==='ask'){found.setLoop(THREE.LoopOnce,1);found.clampWhenFinished=true;}
     // An invitation starts with eye contact, while ongoing desk work can start mid-gesture.
     const ongoing=move==='idle'||move==='write'||move==='practise';
     found.time=ongoing?phaseOffset*found.getClip().duration:0;
@@ -439,7 +450,14 @@ export class School {
     const curve=this.speechCurves.get(lineId),frame=Math.max(0,speechTime*this.speechFps),index=2*Math.floor(frame);
     const mouth=channel=>THREE.MathUtils.lerp(curve[index+channel]||0,curve[index+channel+2]||0,frame%1)/255;
     const {teacher,students,observer}=this.live;
+    // A volunteer puts a hand up before being called on. Keep speech tied to the audio.
+    const next=phase.lines[line+1];
+    const volunteer=passive && speaker.role==='teacher' && next?.role==='student' &&
+      start+len*weights[line]/total-where.elapsed <= .74 ? next.student : -1;
     const studentSpeaker=passive&&speaker.role==='student'?students[speaker.student]:null;
+    // Sometimes a second pupil knows the answer. Only the chosen speaker gets the voice.
+    const otherHand=studentSpeaker && (where.i+where.j)%2===0 && where.elapsed-start<2.4
+      ? 4+(speaker.student+where.i)%2 : -1;
     const previousLine=phase.lines[line-1];
     const answering=passive&&speaker.role==='teacher'&&previousLine?.role==='student'?students[previousLine.student]:null;
     const showing=phase.actions.teacher==='demonstrate';
@@ -449,7 +467,7 @@ export class School {
       let move=phase.actions.student;
       if(actor.teacher)move=passive&&speaker.role==='teacher'?phase.actions.teacher:'idle';
       else if(p.id===practiceId && inPractice)move='practise_standing';
-      else if(speaker.role==='student'&&speaker.student===idx&&passive)move='ask';
+      else if(idx===volunteer || idx===otherHand || actor===studentSpeaker)move='ask';
       else if((p.id===seatId&&invite)||(p.id===practiceId&&s.stage==='partner'))move='invite';
       else if(move==='ask'||move==='idle'){
         // Rotate the note-takers by lesson and phase. A classmate's question draws everyone's eyes up.

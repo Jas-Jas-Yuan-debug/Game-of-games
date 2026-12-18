@@ -843,7 +843,7 @@ body:has(dialog[open]) #credit, body.canvas-credit #credit {visibility:hidden}
     <section id="lab" aria-label="Game" hidden>
       <section class="arena-wrap" aria-label="Battle arena">
         <div class="arena-top">
-          <div><p id="arena-place" class="kicker">Winter Lab</p><strong id="arena-label">Ready</strong></div>
+          <div><p id="arena-place" class="kicker">Winter Lab</p><strong id="arena-label">Ready</strong><small id="pilot-loss" hidden></small></div>
           <div class="arena-actions">
             <button class="nav-button" id="screen-settings">Settings</button>
             <button class="nav-button" id="fit-game" title="Fit the whole arena to this window" aria-controls="stage" type="button">
@@ -2332,7 +2332,7 @@ function bossMoves() {
 function shuffled(items) {
   const deck = [...items];
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor((predicting ? .5 : Math.random()) * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
@@ -5202,6 +5202,7 @@ const Chiptune = (() => {
     }
   }
   function clasp(drum,pitch) {
+    if (predicting) return;
     const destination=effects || bus;
     if (!destination || context.state !== 'running') return;
     const at=context.currentTime+.004;
@@ -5371,6 +5372,8 @@ let selected = 0;
 let mode = 'title';
 // Play manually while optional autopilot scripts are still loading.
 let battlePilot = {enabled:false}, tacticLeft = 0;
+let predicting = false, forecastStop = '', battleDebt = 0, pilotLoss = 0;
+const pilotTick = 1/80;
 let battleDifficulty = 'rookie';
 let pausedMode = 'fight';
 let player, boss;
@@ -5759,7 +5762,8 @@ function start() {
   shieldDone = false;
   quizMisses = 0;
   shake = impact = 0;
-  tacticLeft = 0;
+  tacticLeft = battleDebt = 0;
+  if (!battlePilot.enabled) $('pilot-loss').hidden = true;
   setMode('fight');
   Soundtrack.startBattle(design.id);
   overlay.hidden = true;
@@ -5785,6 +5789,7 @@ function quiz() {
 }
 
 function catchPlayer() {
+  if (predicting) { forecastStop ||= 'grab'; return; }
   if (mode !== 'fight' || !boss.grab) return;
   const design = bosses[selected];
   latchGrip(boss.grab);
@@ -6018,7 +6023,10 @@ function focusChallengers() {
 
 function hurt(amount) {
   if (mode !== 'fight' || player.inv > 0) return;
+  const previous = player.hp;
   player.hp = Math.max(0, player.hp - amount * difficulty[battleDifficulty].factor);
+  if (predicting) { forecastStop = 'hit'; return; }
+  if (battlePilot.enabled) pilotLoss += previous-player.hp;
   player.inv = 1.03;
   shake = 4.1;
   burst(player.x,player.y-18,'#ff9a96',12,170);
@@ -6067,7 +6075,7 @@ function updateSkillControl() {
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled',disabled);
 }
 
-function updateFight(dt) {
+function updateFight(dt, auto = battlePilot.enabled ? battleControl(dt) : null) {
   time += dt;
   const p = player;
   const b = boss;
@@ -6085,22 +6093,26 @@ function updateFight(dt) {
   p.aim=Math.max(0,(p.aim||0)-dt);
   const dashFinished = advanceDash(p,dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
-  const auto = battlePilot.enabled ? battleControl(dt) : null;
+
   if (auto) {
     if (auto.jump) jumpBuffer = jumpGrace;
     dashRequested = auto.dodge;
     skillRequested = auto.skill;
+    if (auto.equip !== undefined && auto.equip !== skillIndex) {
+      if (predicting) skillIndex = auto.equip;
+      else equip(auto.equip);
+    }
   }
   const input = auto ? auto.move : (keys.KeyD || stick.right ? 1 : 0) - (keys.KeyA || stick.left ? 1 : 0);
   if (input && p.dash <= dashEnd) p.dir = input;
   if (skillRequested) useSkill();
   skillRequested = false;
-  updateSkillControl();
+  if (!predicting) updateSkillControl();
   // Independent press edges. Consume once, allowing a tap just before landing.
   if (jumpBuffer > 0 && p.y >= 460) {
     jumpBuffer = 0;
     p.vy = -625;
-    CombatInk.kick(p.x,false);
+    if (!predicting) CombatInk.kick(p.x,false);
     burst(p.x, FLOOR - 2, '#d5faff', 6, 125);
   }
   jumpBuffer = Math.max(0, jumpBuffer - dt);
@@ -6115,11 +6127,11 @@ function updateFight(dt) {
   floorEffects(p, dt, input);
   p.y = Math.min(460,p.y + p.vy * dt);
   if (p.y === 460) {
-    if (p.vy > 205) CombatInk.kick(p.x,true);
+    if (!predicting && p.vy > 205) CombatInk.kick(p.x,true);
     p.vy = 0;
   }
-  addAuroraTrail(p,p.x - oldX);
-  if (p.dash > dashEnd && p.x !== oldX) leaveDashTrail();
+  if (!predicting) addAuroraTrail(p,p.x - oldX);
+  if (!predicting && p.dash > dashEnd && p.x !== oldX) leaveDashTrail();
   if ((auto ? auto.fire : fireRequested || keys.KeyJ || activePointers.get($('fire')).size > 0) && p.cool <= 0) {
     fireBlaster(p);
     if(bosses[selected].ultimate)Goldminer.noteShot(shots.at(-1));
@@ -6128,8 +6140,8 @@ function updateFight(dt) {
   moveBoss(dt);
   attackTimer -= dt;
   tryScienceGrab(dt);
-  if (attackTimer <= 0) chooseAttack();
-  if (followupDelay !== null) {
+  if (attackTimer <= 0 && (!predicting || attackDeck.length)) chooseAttack();
+  if (followupDelay !== null && (!predicting || attackDeck.length)) {
     followupDelay -= dt;
     if (followupDelay <= 0 && !boss.plan?.locked && !bossSurge() && !boss.grab) {
       followupDelay = null;
@@ -6164,6 +6176,10 @@ function updateFight(dt) {
     }
     return shot.x > -30 && shot.x < 990 && shot.y > 0 && shot.y < 550;
   });
+  if (predicting) {
+    if (!forecastStop && b.hp <= (shieldDone ? 0 : b.shieldHp)) forecastStop = 'clear';
+    return;
+  }
   if (b.hp <= b.shieldHp && !shieldDone) quiz();
   else if (b.hp <= 0) win();
 }
@@ -6186,7 +6202,7 @@ function leaveDashTrail() {
 }
 
 function burst(x,y,col,count = 14,speed = 180) {
-  if(reduced) return;
+  if(reduced || predicting) return;
   const light=trimVisuals();
   count=Math.min(light ? Math.ceil(count*.44) : count, (light?40:100)-fx.length);
   if (count<=0) return;
@@ -6417,9 +6433,20 @@ function frame(timestamp) {
   if (battlePilot.enabled) battleMenu(dt);
   const dialog = modals.find(el => el.open);
   // A zero-time first frame must not consume a jump before physics advances.
-  if (mode === 'fight' && !dialog && dt > 0) updateFight(dt);
+  if (battlePilot.enabled && mode === 'fight' && !dialog) {
+    // Use the same step as the forecasts, preserving elapsed game time at 1x.
+    battleDebt += dt;
+    while (battleDebt + 1e-9 >= pilotTick && mode === 'fight') {
+      battleDebt -= pilotTick;
+      updateFight(pilotTick);
+      updateEffects(pilotTick);
+    }
+  } else {
+    battleDebt = 0;
+    if (mode === 'fight' && !dialog && dt > 0) updateFight(dt);
+    updateEffects(dt);
+  }
   if ($('victory-review').open) tickSkillDemo(dt);
-  updateEffects(dt);
   const charging = hazards.some(h => h.kind === 'charge' && h.life > 0 && h.warn <= 0);
   if (!dialog && (mode === 'fight' || mode === 'frenzy') && !boss.pilots && (!boss.grab || boss.grab.phase === 'recover')) {
     WinterArt.updateBossPose(selected,boss,anim,dt,reduced,charging);

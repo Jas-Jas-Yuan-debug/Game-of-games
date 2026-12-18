@@ -6,16 +6,18 @@ reduced=true;
 selectedDifficulty='expert';
 secretCodeUsed=huCodeUsed=true;
 Object.defineProperty(battlePilot,'enabled',{value:true});
-window.resetModel=()=>battleQ.forEach(row=>row.fill(0));
+window.resetModel=()=>{learning=true; battleQ.forEach(row=>row.fill(0));};
 window.getModel=()=>battleQ;
 window.simulate=(first,count,total)=>{
   const scores=[];
   let steps=0;
-  const dt=1/30;
+  const dt=total ? 1/30 : pilotTick;
   for(let i=first;i<first+count;i++){
     selected=i%bosses.length;
     skillIndex=selected>0 ? selected-1 : -1;
-    equippedArmor='classic';
+    if (!total) records=Object.fromEntries(bosses.slice(0,selected).map(b=>[b.id,{levels:['expert']}]));
+    equippedArmor=!total && auroraUnlocked() ? 'aurora' : 'classic';
+    pilotLoss=0;
     start();
     const progress=total ? i/total : 1;
     for(let j=0;j<180;j++){
@@ -26,7 +28,7 @@ window.simulate=(first,count,total)=>{
       tacticLeft=1;
       const hp=player.hp, foe=boss.hp;
       let caught=0;
-      for(let k=0;k<12;k++){
+      for(let k=0;k<(total?12:32);k++){
         updateFight(dt);
         if(mode==='grab'){
           caught++;
@@ -46,7 +48,7 @@ window.simulate=(first,count,total)=>{
       if(total) learn(row,action,reward,done?null:battleQ[state()],progress);
       steps++;
       if(done){
-        scores.push({id:selected,win,score:Math.round(win?player.hp:-boss.hp)});
+        scores.push({id:selected,win,loss:pilotLoss,seconds:time,score:Math.round(win?player.hp:-boss.hp)});
         break;
       }
     }

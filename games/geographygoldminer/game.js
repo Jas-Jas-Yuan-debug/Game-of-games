@@ -1701,10 +1701,11 @@
 
   // The policy selects an aiming strategy for a whole cast. Recheck the path
   // on each frame so a moving obstacle never counts as a guaranteed catch.
-  let plan = null, nudgeWait = 0;
+  let plan = null, menuFrame;
   const minePilot = typeof mineQ === 'undefined' || !window.arcadePilot ? {enabled:false} : arcadePilot('geographygoldminer', enabled => {
     plan = null;
-    nudgeWait = 0;
+    cancelAnimationFrame(menuFrame);
+    if (enabled) menuFrame=requestAnimationFrame(menuTick);
     if (enabled && scene === 'home' && !document.querySelector('dialog[open]')) enter();
   });
 
@@ -1718,37 +1719,76 @@
     return collision(idleLength, limit, true, angle);
   }
 
+  // Sample both legs of the trip. Water and sand can change the fastest route.
+  function tripCost(item, angle, distance) {
+    const length = distance-idleLength;
+    const lift = item.speed < .64 && hasGear('spring') ? 1.55 : 1;
+    const speed = 855*item.speed*lift*(run.strong ? 1.65 : 1)*(hasGear('reel') ? 1.4 : 1);
+    let cost = .025;
+    for (let i=0;i<6;i++) {
+      const tip = clawMotion.point(pivot,angle,idleLength+length*(i+.5)/6);
+      cost += length/6*(1/(castSpeed*travelFactor(tip,488/castSpeed)) + 1/(speed*travelFactor(tip,.49)));
+    }
+    return cost;
+  }
+
   function choosePlan(action) {
-    let best = null;
+    const choices = [];
+    const need = run.quota-run.haul;
     for (const item of objects.values()) {
       if (!canCatch(item)) continue;
       const spot = markPosition(item);
       const dx = spot.x-pivot.x, dy = spot.y-pivot.y;
       const center = Math.atan2(dx,dy);
-      const span = Math.asin(Math.min(1,item.radius / Math.hypot(dx,dy)));
-      for (const offset of [0,-.65,.65,-.9,.9]) {
+      const span = Math.asin(Math.min(1,(item.radius+(hasGear('grip')?10:0)) / Math.hypot(dx,dy)));
+      for (const offset of [0,-.55,.55,-.88,.88]) {
         const angle = center + offset*span;
         if (Math.abs(angle) > maxAngle) continue;
         const hit = preview(angle);
         if (hit?.item !== item) continue;
-        const distance = Math.max(0,hit.distance-idleLength);
-        const cost = .32 + Math.abs(angle-claw.angle)*.42 + distance/castSpeed + distance/(855*item.speed);
         const value = haulValue(item);
-        const novel = item.specimen.family==='Mineral' && !run.markedMinerals.includes(item.type) && run.markedMinerals.length<3;
-        // High value, rate, mineral collection, or short safe paths.
-        const utility = [value-cost*2, value/cost, value+(novel?26:0)-5*cost,
-          value-12*cost-(carriers.has(item.id)?15:0)][action];
-        const score = utility - Math.abs(offset)*4 - (value===0 ? 500 : 0);
-        if (!best || score > best.score) best = {item,angle,score,age:0};
+        const cost = tripCost(item,angle,hit.distance);
+        const moving = carriers.has(item.id);
+        // The Q action sets the risk and per-drop overhead of the route search.
+        const time = cost + [.18,0,moving ? .45 : 0,.06+Math.abs(offset)*.45][action];
+        choices.push({item,angle,value,time,age:0});
         break;
       }
     }
-    return best;
+    // Minimum estimated time to quota, respecting cart capacity and taking
+    // each find at most once. Recompute after every drop when paths open.
+    choices.sort((a,b)=>Math.min(need,b.value)/b.time-Math.min(need,a.value)/a.time);
+    // Take valuable finds on the far side before the first two sales
+    // bring up the lava. Keep the last cart space for the cooled shelf.
+    if (stage().hazard==='lava' && run.phase==='stable') {
+      const buried=choices.filter(c=>c.value>=32 && hazards.contact(stage().pool,pivot,c.angle,fieldScaleX)<Math.hypot(c.item.x-pivot.x,c.item.y-pivot.y));
+      if (buried.length) return buried[0];
+    }
+    const slots=Math.min(freeSlots(), choices.length);
+    const routes=Array.from({length:slots+1},()=>new Map());
+    routes[0].set(0,{time:0});
+    let best;
+    for (const choice of choices) {
+      if (!choice.value) continue;
+      for (let n=slots;n>0;n--) {
+        for (const [haul,path] of routes[n-1]) {
+          const time=path.time+choice.time;
+          if (best && time>=best.time) continue;
+          const sum=haul+choice.value;
+          const first=path.first || choice;
+          if (sum>=need) best={time,first};
+          else if (time<(routes[n].get(sum)?.time ?? Infinity)) routes[n].set(sum,{time,first});
+        }
+      }
+    }
+    if (best) return best.first;
+    if (run.phase==='hot' && freeSlots()<=2 && run.coolAt>0) return null;
+    return choices.find(c=>c.value*freeSlots()>=need) || choices[0];
   }
 
   function pilotCast(delta, action) {
     if (!canAim() || targetMet()) return;
-    if (!plan || plan.age > .78 || !objects.has(plan.item.id)) {
+    if (!plan || plan.age > .32 || !objects.has(plan.item.id)) {
       if (action === undefined) {
         const row = mineQ[mineState()];
         action = row.indexOf(Math.max(...row));
@@ -1757,18 +1797,10 @@
       if (!plan) return;
       scan(plan.item,false);
     }
-    if (carriers.has(plan.item.id)) {
-      const spot = markPosition(plan.item);
-      plan.angle = Math.atan2(spot.x-pivot.x,spot.y-pivot.y);
-    }
     plan.age += delta;
-    nudgeWait = Math.max(-.05,nudgeWait-delta);
-    // A nudge moves exactly 0.09 rad. Check between taps so a thin seam
-    // cannot be skipped when a slow frame includes more than one input.
-    while (nudgeWait <= 0 && Math.abs(plan.angle-claw.angle) > .045) {
-      if (preview(claw.angle)?.item === plan.item) break;
+    // Use whole, legal taps. Let the natural swing cover the final fraction.
+    for (let taps=0;taps<32 && Math.abs(plan.angle-claw.angle)>.045;taps++) {
       nudge(Math.sign(plan.angle-claw.angle),false);
-      nudgeWait += .014;
     }
     if (preview(claw.angle)?.item === plan.item) {
       cast();
@@ -1793,12 +1825,19 @@
       if (shiftOver()) roundAction();
       else if (targetMet() && canAim()) next();
     } else if (scene==='shop') {
+      // Only the expedition's earned coins. buy checks stock and affordability.
+      for (const id of ['potion','reel','spring','winch','grip']) buy(id);
       descend();
     } else if (scene==='finish' && !run.bonusRoute && progress.cleared(graduation)) {
       enterExpert();
     } else minePilot.stop();
   }
-  setInterval(pilotMenu,750);
+  // Run menu actions only while the pilot is active, including outside the mine loop.
+  function menuTick() {
+    if (!minePilot.enabled) return;
+    pilotMenu();
+    if (minePilot.enabled) menuFrame=requestAnimationFrame(menuTick);
+  }
 
   showHome();
   soundLabel();

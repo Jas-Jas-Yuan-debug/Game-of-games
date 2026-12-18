@@ -82,7 +82,7 @@ const Monuments=(()=>{
       choices=d<138?['lash','dig','pounce']:['curse','dig','pounce'];
     }
     choices=choices.filter(k=>k!==u.last);
-    return choices[Math.floor(Math.random()*choices.length)];
+    return choices[Math.floor((predicting ? .5 : Math.random())*choices.length)];
   }
   function begin(h,u){
     const dx=player.x-u.x;
@@ -186,7 +186,7 @@ const Monuments=(()=>{
     }
     if(a.t>=a.travel+.3){
       u.action=null;
-      u.cool=(u.stone?1.17:.95)+Math.random()*.48;
+      u.cool=(u.stone?1.17:.95)+(predicting ? .5 : Math.random())*.48;
     }
   }
   function reposition(h,u,dt){

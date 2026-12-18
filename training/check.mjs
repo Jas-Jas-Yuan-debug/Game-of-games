@@ -61,15 +61,22 @@ async function checkGame(id) {
   };
   await toggle(true);
   await frame.evaluate(()=>simulateFrames(30));
+  const firstLoss=battle ? await frame.evaluate(()=>pilotLoss) : 0;
   await toggle(false);
   await toggle(true);
-  for(let i=0;i<180;i++){
-    await frame.evaluate(()=>simulateFrames(150));
+  let seconds=1;
+  for(let i=0;i<900;i++){
+    await frame.evaluate(()=>simulateFrames(30));
+    seconds++;
     assert.deepEqual(errors,[]);
     if(await page.getAttribute('#pilot','aria-pressed')==='false') break;
   }
   assert.equal(await page.getAttribute('#pilot','aria-pressed'),'false');
+  console.log(id,'campaign time rounded up to seconds',seconds);
   if(battle){
+    const damage=firstLoss+await frame.evaluate(()=>pilotLoss);
+    console.log('Total HP lost before healing',damage);
+    assert.equal(damage,0);
     assert.equal(await frame.evaluate(()=>bosses.filter(b=>records[b.id]?.levels.includes('expert')).length),11);
   } else {
     const stages=await frame.evaluate(()=>['','-expert'].map(suffix=>{

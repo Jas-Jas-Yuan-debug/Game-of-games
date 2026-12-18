@@ -18,8 +18,8 @@ Blackline and Hogwarts need HTTP and WebGL 2. A static HTTP or HTTPS host can se
 
 - Cosmic Barracuda, Barra-Man V2, and Beyond the Duat retain the original launcher autopilot.
 - [Barra-Man V3](https://barramanv3.netlify.app/) and [Geography Gold Mine](https://geographygoldminer.netlify.app/) include the Christmas editions and their game files, downloaded December 18, 2026. The Netlify hosting toolbar is omitted.
-- Blackline uses the desktop web build.
-- Hogwarts Web Edition opens in Classic. Choose **Graphics → Switch to Godot** for the other renderer. The viewer uses Open-Meteo for optional live weather and falls back to simulated conditions. See the [model and software credits](games/hogwarts/credits.txt).
+- Blackline uses the December 18 desktop web build.
+- The December 18 Hogwarts Web Edition opens in Classic. Choose **Graphics → Switch to Godot** for the other renderer. The viewer uses Open-Meteo for optional live weather and falls back to simulated conditions. See the [model and software credits](games/hogwarts/credits.txt).
 
 Blackline and Hogwarts share the identical Godot WebAssembly engine in `games/engine`. The four added games load only when selected.
 
@@ -27,8 +27,8 @@ Blackline and Hogwarts share the identical Godot WebAssembly engine in `games/en
 
 Press **Start autopilot** in the launcher, then **Take control** whenever you want to play. The two new pilots are opt-in. They use the normal game clock and save progress in this browser. They also advance game menus and answer in-game quizzes using the games' own answer keys. Those steps are scripted.
 
-- In Barra-Man V3, starting at the title screen starts an Expert run, including secret bosses as they unlock. To choose another difficulty, start a fight yourself before enabling autopilot. The learned policy chooses movement and jumps. A collision guard handles close threats. The pilot fires, uses the equipped skill and retries losses.
-- In Geography Gold Mine, the pilot starts or resumes the expedition, plays the tutorial and continues to the Expert mines. Its learned policy chooses how to prioritize reachable targets for each cast. It uses ordinary marks, aim nudges and drops. It leaves shopping and optional exhibits to you.
+- In Barra-Man V3, starting at the title screen starts an Expert run, including secret bosses as they unlock. To choose another difficulty, start a fight yourself before enabling autopilot. The learned policy scores movement and jumps. The pilot simulates candidate inputs on copies of the combat state, prioritizing damage avoidance and then quick clears. It uses unlocked skills and can temporarily equip Aurora armor. **HP lost** totals damage since you enabled the pilot, including hits later healed. Random attacks and taking over a fight in progress can affect results.
+- In Geography Gold Mine, the pilot starts or resumes the expedition, plays the tutorial and continues to the Expert mines. Its learned policy sets the risk and time estimates for a search over reachable hauls. The pilot checks cart capacity, predicts travel through sand and water, and uses ordinary marks, aim nudges and drops. It spends earned game coins at supply stops on Strength Potions, Turbo Reels, Lift Spring, Storm Winch and Wide Grip. Optional exhibits remain manual.
 
 ### Training and evaluation
 
@@ -43,6 +43,6 @@ Add `--evaluate` to evaluate the installed policy without writing files. The tra
 
 With the local launcher running, use `node training/check.mjs` to test both full campaigns, including taking control and switching games. It uses a separate browser profile and advances the game clock for testing.
 
-The combat agent trained for 2,200 fights with rewards for damage and victories and penalties for lost health, captures, elapsed time and defeats. Mining used 960 shifts with rewards for haul, mineral variety and meeting quota, and penalties for elapsed time and missed quotas. Each validation run tests ten episodes per boss or mine. Positive combat scores show health remaining and positive mining scores show seconds used. Losses show remaining boss health or partial haul as negative numbers.
+The combat agent trained for 2,200 fights with rewards for damage and victories and penalties for lost health, captures, elapsed time and defeats. Mining used 960 shifts with rewards for haul, mineral variety and meeting quota, and penalties for elapsed time and missed quotas. Each validation run tests ten episodes per boss or mine. Combat evaluation uses previously earned skills for each stage, reports cumulative damage separately from end health and measures combat time without menus. The mining evaluation includes representative gear after the first stage. Positive combat scores show health remaining and positive mining scores show seconds used. Losses show remaining boss health or partial haul as negative numbers.
 
 Training preloads an explicit list of local scripts and styles for the selected game. The browser can only request entries from this in-memory list. Run `node --test training/resources.test.mjs` to check resource isolation. Update `training/resources.mjs` if you add game dependencies.

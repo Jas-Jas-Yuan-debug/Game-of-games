@@ -16803,6 +16803,8 @@ function installPilot() {
       selector.setAttribute('aria-pressed', String(selector === button));
     }
     pilotButton.hidden = Boolean(src) && !['barramanv3','geographygoldminer'].includes(name);
+    pilotButton.title = name === 'geographygoldminer' ? 'Auto-play buys speed gear with earned game coins.' :
+      name === 'barramanv3' ? 'Aim for zero HP loss with unlocked skills and armor.' : '';
     pilotButton.disabled = true;
     pilotButton.textContent = 'Start autopilot';
     pilotButton.setAttribute('aria-pressed','false');

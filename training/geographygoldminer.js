@@ -15,9 +15,14 @@ window.simulate=(first,count,total)=>{
     const rules=progress.rules(id,'challenge',0);
     Object.assign(run,{stage:id,bonusRoute:id>=normalCount,quota:rules.quota,slots:rules.slots,
       duration:rules.seconds*1000,remaining:rules.seconds*1000});
+    if (id>0) {
+      run.strong=true;
+      run.mineGear=['reel'];
+      if (id>1) run.owned=['spring','winch'];
+    }
     setupMine();
     claw.phase=Math.random()*Math.PI*2;
-    nudgeWait=0;
+    plan=null;
     const dt=1/30;
     while(!targetMet() && !shiftOver()){
       const row=mineQ[mineState()], fraction=total ? i/total : 1;
@@ -31,8 +36,8 @@ window.simulate=(first,count,total)=>{
         if (claw.mode==='cast') castStarted=true;
       } while(!shiftOver() && !(castStarted && canAim()));
       const done=targetMet()||shiftOver();
-      const reward=(run.haul-haul)*.32 - (time-run.remaining)/1000*2 +
-        (run.markedMinerals.length-minerals)*4 + (targetMet()?55:done?-65:0);
+      const reward=(Math.min(run.haul,run.quota)-haul)*.12 - (time-run.remaining)/1000*5 +
+        (run.markedMinerals.length-minerals)*.5 + (targetMet()?55:done?-65:0);
       if(total) learn(row,action,reward,done?null:mineQ[mineState()],fraction);
       steps++;
     }
