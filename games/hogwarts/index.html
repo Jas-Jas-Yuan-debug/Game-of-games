@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#18231f"><title>Hogwarts · Castle & grounds</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="stage" aria-label="Interactive three-dimensional model of Hogwarts">
+    <canvas id="world" tabindex="0" aria-label="Castle and grounds. Drag to orbit, or choose Walk or Fly below."></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <header>
+      <div class="hud-left">
+        <div class="identity"><span class="crest" aria-hidden="true">H</span><div><h1>Hogwarts</h1><span class="eyebrow">Castle &amp; grounds</span></div></div>
+        <dl id="frame-stats" aria-label="Rendering performance" hidden>
+          <div><dt>FPS</dt><dd id="fps-value">—</dd></div>
+          <div><dt>1% Low</dt><dd id="low-fps-value">—</dd></div>
+        </dl>
+      </div>
+      <div class="actions">
+        <section id="walk-guide" hidden aria-label="Walking navigation">
+          <div class="gps-summary">
+            <span id="walk-guide-arrow" aria-hidden="true">↑</span>
+            <strong id="walk-guide-turn"></strong>
+            <button id="walk-guide-close" title="Stop directions" aria-label="Stop walking directions">×</button>
+          </div>
+          <canvas id="walk-gps" role="img" aria-label="North-up local map with your position, facing direction and walking route"></canvas>
+          <div class="gps-trip"><strong id="walk-guide-name"></strong><small id="walk-guide-distance"></small></div>
+        </section>
+        <button id="map-open" title="Grounds map (M)" aria-label="Open grounds map"><i class="map-icon" aria-hidden="true"></i><span>Map</span></button>
+        <button id="book-open" title="Spellbook (B)" aria-label="Open spellbook"><i class="spell-icon" aria-hidden="true">✧</i><span>Spellbook</span></button>
+        <button id="torch-open" aria-expanded="false" aria-controls="torch-menu" title="Torches (T, 1–3)" aria-label="Choose a torch"><i class="torch-icon" aria-hidden="true"></i><span>Torch</span></button>
+        <div id="torch-menu" class="equipment" hidden>
+          <div class="eq-head">Torches <button id="torch-power" type="button"></button></div>
+          <button data-torch="wide"><strong>Wide beam</strong><small>500 lm · 300 cd</small><kbd>1</kbd></button>
+          <button data-torch="spot"><strong>Spot beam</strong><small>50 lm · 100 cd</small><kbd>2</kbd></button>
+          <button data-torch="flicker"><strong>Variable beam</strong><small>25–175 lm · 25–175 cd</small><kbd>3</kbd></button>
+          <div id="torch-output"></div>
+        </div>
+        <button id="light-mode" type="button" aria-pressed="false" title="Toggle midday sunshine" disabled>☀ Daylight</button>
+        <button id="graphics-open" aria-label="Graphics settings" title="Graphics settings" aria-haspopup="dialog" aria-controls="graphics"><i class="graphics-icon" aria-hidden="true"></i><span>Graphics</span></button>
+        <button id="guide" aria-label="Open field guide"><i class="book" aria-hidden="true"></i><span>Field guide</span></button><button id="fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen"><i class="expand" aria-hidden="true"></i></button></div>
+    </header>
+    <section id="loading" aria-live="polite"><div class="loading-box"><p id="load-label">Opening the grounds…</p><progress id="progress" value="0" max="100"></progress><a id="retry" hidden href="./">Reload viewer</a></div></section>
+    <div id="crosshair" hidden aria-hidden="true"></div>
+    <div id="route-pointer" hidden aria-hidden="true"></div>
+    <aside id="resident-speech" aria-label="Character dialogue" aria-live="polite" hidden>
+      <strong></strong><p></p><div class="resident-choices" hidden></div>
+    </aside>
+    <section id="classroom" hidden aria-label="Classroom lesson">
+      <div class="class-bar"><span id="class-subject"></span><button type="button" id="class-fold" aria-expanded="true">Hide lesson</button></div>
+      <div class="class-page">
+        <h2 id="class-topic"></h2><div id="class-phase"></div>
+        <div class="class-dialogue"><strong id="class-person"></strong><p id="class-caption"></p></div>
+        <section id="lesson-task" hidden><strong id="class-task-person"></strong><p id="class-prompt"></p><p id="class-feedback" role="status"></p></section>
+        <div id="lesson-actions"></div>
+        <label id="practice-stroke" hidden><strong id="cast-label"></strong><span>Slide to perform the movement <output id="cast-value">0%</output></span><input id="cast-progress" type="range" min="0" max="100" value="0" aria-label="Perform the practice movement"></label>
+      </div>
+      <div class="class-controls"><button type="button" id="class-sound" aria-pressed="false">Listen</button><button type="button" id="class-stand" hidden>Stand up</button><button type="button" id="class-leave">Leave class</button></div>
+    </section>
+    <footer>
+      <div class="location">
+        <span class="eyebrow">Viewpoint</span><button id="location" aria-expanded="false" aria-controls="places"><span id="place-name">The castle</span><span class="chevron"></span></button>
+        <div id="places" hidden><label class="station-picker">Railway station<select id="viewpoint-station"><option value="">Choose a platform…</option></select></label><div class="menu-head">Choose a viewpoint</div><div id="place-options"></div></div>
+      </div>
+      <div class="movement"><div id="interaction" hidden><span id="interaction-status"></span><button type="button" id="interact"><kbd>E</kbd><span id="interact-label"></span></button></div>
+        <nav aria-label="Movement mode"><button data-mode="orbit" aria-pressed="true"><i class="orbit" aria-hidden="true"></i>Orbit</button><button data-mode="walk" aria-pressed="false"><i id="surface-icon" class="footsteps" aria-hidden="true"></i><span id="surface-label">Walk</span></button><button data-mode="fly" aria-pressed="false"><i class="flight" aria-hidden="true">➤</i>Fly</button></nav>
+        <div id="route-caption" hidden><strong id="route-maneuver"></strong><span id="route-remaining"></span></div>
+        <div class="hint" id="hint">Drag to orbit <span>·</span> Scroll to zoom</div>
+      </div>
+      <div class="bearing"><div class="compass" aria-label="Compass"><i id="needle"></i><span>N</span></div><div class="reading" id="reading">N</div></div>
+    </footer>
+    <div class="touch-move" hidden><button data-key="KeyW" aria-label="Forward">↑</button><div><button data-key="KeyA" aria-label="Left">←</button><button data-key="KeyS" aria-label="Back">↓</button><button data-key="KeyD" aria-label="Right">→</button></div></div>
+    <div class="touch-alt" hidden><button id="touch-throw" aria-label="Throw Quaffle">Throw</button><button data-key="Space" aria-label="Jump or ascend">↑</button><button data-key="KeyQ" aria-label="Descend">↓</button><button data-key="ShiftLeft" aria-label="Move faster">⇧</button></div>
+    <aside id="rail-panel" hidden aria-label="Campus railway">
+      <h2 id="rail-title">Underground</h2><p id="rail-service"></p>
+      <label id="rail-line-label">Line <select id="rail-select" aria-label="Train line"></select></label>
+      <div class="rail-actions"><button id="rail-board"><kbd>E</kbd> <span id="rail-action-label"></span></button><button id="rail-skip" hidden>Skip wait</button><button id="rail-exit">Exit station</button></div>
+    </aside>
+    <button id="station-access" type="button" hidden></button>
+    <div class="field-controls"><button id="cast-field" type="button" hidden><kbd>C</kbd><span id="cast-label-field"></span></button><span id="field-result" role="status"></span></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <dialog id="graphics" aria-labelledby="graphics-title">
+      <button id="graphics-close" aria-label="Close graphics settings">×</button>
+      <h2 id="graphics-title">Graphics</h2><p><a id="godot-switch" href="./godot/index.html">Switch to Godot</a></p>
+      <fieldset><legend>Render quality</legend>
+        <label><input type="radio" name="quality" value="auto" aria-labelledby="auto-label" aria-describedby="auto-tier auto-device auto-help"><span><strong><span id="auto-label">Auto</span><span id="auto-tier"></span></strong><small id="auto-device"></small><small id="auto-help">Adjusts to your frame rate during play.</small></span></label>
+        <label><input type="radio" name="quality" value="low"><span><strong>Low</strong><small>Everyday integrated graphics. Lighter shadows and sky-lit water.</small></span></label>
+        <label><input type="radio" name="quality" value="medium"><span><strong>Medium</strong><small>Apple M4 or a fast integrated GPU. Live lake reflections.</small></span></label>
+        <label><input type="radio" name="quality" value="high"><span><strong>High</strong><small>Ray-traced ambient occlusion and contact shadows.</small></span></label>
+        <label><input type="radio" name="quality" value="ultra"><span><strong>Ultra</strong><small>Higher-density ray tracing, softer contact shadows and full-rate lake reflections.</small></span></label>
+      </fieldset>
+      <output id="graphics-resolution" aria-label="Render resolution"></output>
+      <output id="ray-status" aria-live="polite" hidden></output>
+    </dialog>
+    <dialog id="spellbook" aria-labelledby="book-title">
+      <button id="book-close" aria-label="Close spellbook">×</button>
+      <p class="eyebrow">Field studies</p><h2 id="book-title">Spellbook</h2>
+      <section class="defence-book">
+        <h3>Defence · Ready in Walk mode</h3>
+        <p><b>4 &nbsp;Protego</b> reflects a hex just before it hits. Or sidestep once the spell is in the air.</p>
+        <p><b>5 &nbsp;Expelliarmus</b> disarms the caster. <b>6 &nbsp;Stupefy</b> keeps them still.</p>
+        <p><b>7 &nbsp;Finite</b> clears your own hex first. Aim at an interrupted caster and press 7 to free them.</p>
+        <p>Look for violet rings at the pitch, East Court, bridge landing, forest, viaduct and lake.</p>
+      </section>
+      <p id="book-empty">Finish a partner exercise in class to learn your first classroom spell or field skill.</p>
+      <div id="book-list"></div><div class="book-foot"><span id="book-count"></span><label><input id="field-sound" type="checkbox"> Bell sounds</label></div>
+      <p class="book-instructions">Choose an entry, aim on the grounds, then press <kbd>C</kbd> or tap Cast. Press <kbd>B</kbd> to change your selection.</p>
+    </dialog>
+    <dialog id="help">
+      <button id="close-help" aria-label="Close field guide">×</button>
+      <p class="eyebrow">Hogwarts</p><h2>Field guide</h2>
+      <div class="guide-row"><h3>Cinema</h3><p>Press H for a wide shot with the controls hidden. Press H again to return.</p></div>
+      <section class="visit-guide" aria-labelledby="visit-heading">
+        <h3 id="visit-heading">Places to visit</h3>
+        <div><p><strong>Great Hall</strong>Walk between the house tables and see the staff dais.</p><button type="button" data-guide-to="hall" aria-label="Navigate to the Great Hall">Navigate</button></div>
+        <div><p><strong>Boathouse</strong>Follow the cliffside switchbacks down to the lake jetty.</p><button type="button" data-guide-to="boathouse" aria-label="Navigate to the Boathouse">Navigate</button></div>
+        <div><p><strong>Quidditch pitch</strong>Step onto the oval field for a close look at the checkered stands.</p><button type="button" data-guide-to="pitch" aria-label="Navigate to the Quidditch pitch">Navigate</button></div>
+        <div><p><strong>Greenhouses</strong>Explore the glasshouses and find the Herbology classroom.</p><button type="button" data-guide-to="greenhouses" aria-label="Navigate to the Greenhouses">Navigate</button></div>
+        <div><p><strong>Forbidden Forest</strong>From the forest entrance, follow the Owlery path to find warrens, dens and a woven nest.</p><button type="button" data-guide-to="forest" aria-label="Navigate to the Forbidden Forest">Navigate</button></div>
+        <p id="visit-route-note" role="status"></p>
+      </section>
+      <div class="guide-row"><h3>Orbit</h3><p>Drag to circle a viewpoint. Scroll or pinch to zoom. Right-drag to pan.</p></div>
+      <div class="guide-row"><h3>Walk</h3><p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move at 4 m/s. Hold <kbd>Shift</kbd> to run at 8 m/s, or <kbd>Option / Alt</kbd> to sprint at 14 m/s. You tuck automatically at tight openings. Hold <kbd>X</kbd> to crouch early, or press <kbd>Space</kbd> to jump a sill.</p></div>
+      <div class="guide-row"><h3>Swim</h3><p>Deep water switches you to swimming. WASD moves at 2 m/s and Shift at 6 m/s. Swim up a gentle bank to walk, or press <kbd>E</kbd> for <span lang="zh-CN">上岸</span> to return to a safe bank or jetty.</p></div>
+      <div class="guide-row"><h3>Railway</h3><p>Follow the guideposts every 10 m along the paths. Underground entrances are at most 50 m apart. Every station has four direct departures. Crimson and Amber call at the adjacent stations in opposite directions. Jade and Sapphire each pass one station before stopping. Choose a platform under Viewpoint, use the map, or enter on foot. Select your line and press <kbd>E</kbd> to go to its platform, board, or request the next stop. Change lines after alighting. Castle and Pitch Halts also have a surface shuttle.</p></div>
+      <div class="guide-row"><h3>Classes</h3><p>Enter Charms or Potions from the Great Hall courtyard, or Herbology from the greenhouses. Walk through a marked doorway, or press <kbd>E</kbd> at its entrance. The map can take you straight into class. Take a seat, watch the demonstration, answer the teacher and practise at a classmate’s table. Slide the control to perform each movement. Choose Listen for spoken lessons.</p></div>
+      <div class="guide-row"><h3>Spellbook</h3><p>Finishing a partner exercise adds its spell or field skill to this browser’s spellbook. Press <kbd>B</kbd> to select it. Outside the classroom, aim in first person and press <kbd>C</kbd> to cast. The Levitation Charm can lift a tossed Quaffle.</p></div>
+      <div class="guide-row"><h3>Light</h3><p>Shenzhen’s sun follows local time (UTC+8). Select Daylight on the toolbar for midday sunshine at any hour. <kbd>T</kbd> toggles your torch in first person. Keys <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> select wide, spot and variable beams. In Fly, <kbd>L</kbd> toggles the independent 1,000 lm, 2,000 cd searchlight.</p><span id="sky-detail"></span></div>
+      <div class="guide-row"><h3>Fly</h3><p>Fly through walls, roofs, water and ground. Use WASD at 50 m/s, or hold Shift for 100 m/s. <kbd>E</kbd> rises and <kbd>Q</kbd> descends. Switch to Walk to land.</p></div>
+      <div class="guide-row"><h3>Explore</h3><p>Click the scene for mouse look. <kbd>Esc</kbd> releases the pointer. <kbd>V</kbd> switches between Walk and Fly. <kbd>F</kbd> tosses a Quaffle on the grounds, in class, or while swimming. Choose a viewpoint to travel across the grounds. In Walk, choose a map destination and select Guide me from here. In Orbit, Walk from gate starts at the main entrance. Follow the direction arrow and the highlighted footpath.</p></div>
+      <details><summary>About this model</summary><p>A film-inspired exterior reconstruction at an estimated architectural scale. The castle adapts Sebastian’s printable model, based on leoworm’s Hogwarts geometry with repairs by zzzy. The grounds extend the castle with reconstructed scenery. The Blender scene includes an active Quaffle and static collision surfaces.</p><p><a href="./credits.txt" target="_blank" rel="noopener">Model and texture credits ↗</a></p></details>
+    </dialog>
+    <dialog id="map-dialog" aria-labelledby="map-title">
+      <div class="map-header"><div><p class="eyebrow">Hogwarts</p><h2 id="map-title">Grounds map</h2></div><button id="map-close" aria-label="Close map">×</button></div>
+      <div class="map-frame"><div class="map-stage" id="map-stage">
+        <img src="./assets/map.webp" alt="North-up map of Hogwarts Castle, the Black Lake and school grounds. Select a destination below.">
+        <canvas id="map-trails" aria-hidden="true"></canvas>
+        <canvas id="rail-line" aria-hidden="true"></canvas>
+        <div id="map-you" aria-hidden="true"></div>
+        <button id="map-train" title="Select the train’s current or next station" aria-label="Locate train station">●</button>
+        <span id="map-tag"></span><span class="map-north" aria-hidden="true">↑ N</span>
+      </div></div>
+      <div class="map-key"><span class="you-key" id="map-you-key">You</span><span class="train-key">Train</span><span class="halt-key">Station</span><span class="map-scale">100 m</span></div>
+      <div class="map-controls"><select id="map-select" aria-label="Map destination"></select><button id="map-walk" type="button" hidden>Walk from gate</button><button id="map-platform" type="button">Rail platform</button><button id="map-go" type="button">Visit viewpoint</button></div>
+      <div class="map-rail"><label>Rail lines <select id="map-rail-line"><option value="1">1 · Crimson</option><option value="2">2 · Amber</option><option value="3">3 · Jade</option><option value="4">4 · Sapphire</option></select></label><div id="map-line-stations" aria-label="Stops in travel order"></div><p id="map-station-lines"></p></div>
+      <span id="map-route-length"></span><div id="map-train-status"></div>
+    </dialog>
+  </main><script src="./web-models.js"></script><script type="module" src="./app.js"></script>
+</body></html>

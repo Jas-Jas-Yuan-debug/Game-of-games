@@ -1,0 +1,97 @@
+
+#model-viewer {
+  --cream:#fff7e2; --copy:#e0e9f6; --quiet:#c3cede;
+  width:min(1270px,var(--dialog-width));
+  border:1px solid #917653; border-radius:18px;
+  background:linear-gradient(120deg,#101d2e,#192039 63%,#111924);
+  color:var(--cream);
+}
+#model-viewer .exhibit-show-header {
+  background:linear-gradient(110deg,#16323e,#1e3246 58%,#272343);
+  border-bottom:1px solid #5e6980;
+}
+#model-viewer .exhibit-show-header h2 {font-size:clamp(1.2rem,2.5vw,1.73rem)}
+#model-viewer .model-workspace {grid-template-columns:minmax(0,2.17fr) minmax(304px,1fr);gap:16px;padding:15px}
+#model-surface {background-image:radial-gradient(ellipse at 47% 38%,#658da3,#28445c 49%,#0a192c 93%); border-color:#687a93;max-height:min(55dvh,560px);aspect-ratio:1.6;}
+.model-controls .secondary,#model-viewer .secondary,#exhibit-show .secondary {background:#24344d;border:1px solid #516787}
+#model-viewer .secondary:is(:hover,[aria-pressed=true]),#exhibit-show .secondary:hover {background:#2e4e65;color:#ffefbe;border-color:#9fdddc}
+.model-modes {background:#0b1425;gap:5px}
+.model-modes button {font-family:var(--display);font-size:.98rem;color:#ced5e6}
+.model-modes button[data-lab=film]{color:#ffe18d}
+.model-modes button[aria-pressed=true] {background:#264359;color:#e0feff;border-color:#6694a5}
+.model-modes button[data-lab=film][aria-pressed=true] {background:linear-gradient(125deg,#ffe5a4,#f6b34a);color:#36223a}
+.model-pin {width:29px;height:29px;background:#0e263aec;font-size:.78rem}
+.model-reading {background:#1b334c;border-color:#6ce0d9}
+.model-controls {justify-content:center;}
+.model-controls button {min-width:42px;flex:1}
+#model-viewer.cinematic .model-controls :is(#model-markers,#model-spin),#model-viewer.cinematic .model-stage-panel .lab-slider{display:none}
+#model-viewer.cinematic .model-surface {aspect-ratio:1.61;max-height:min(57dvh,579px);border-color:#948779}
+#model-viewer #model-surface {width:100%}
+#film-shot{position:absolute;left:13px;top:12px;pointer-events:none;
+  background:#08112596; border-radius:5px; font-size:.75rem; padding:4px 8px;color:#ffe8ac;
+  letter-spacing:.13em; text-transform:uppercase; font-weight:750}
+#film-track{display:flex; gap:12px; align-items:center;margin-top:10px}
+#film-track input{flex:1;min-width:20px;accent-color:#ffcd62;cursor:pointer;height:27px}
+#film-toggle{min-width:93px}
+#film-director,#film-lock{display:grid;gap:12px}
+#film-lock,.film-plate{background:linear-gradient(132deg,#2c3f59,#21324b);padding:15px 16px;border-radius:12px;border:1px solid #485e7c;}
+#film-lock h3,#film-name{font:800 clamp(1.2rem,2.1vw,1.58rem)/1.15 var(--display);color:#fff2cf}
+#film-place{color:#93e5dd; font-size:.71rem; margin-bottom:7px;letter-spacing:.14em}
+#film-cue,#film-note {color:#deebfb;margin-top:7px;line-height:1.36;font-size:.97rem}
+#film-note {margin:0;border-left:2px solid #67dacb;padding:4px 9px}
+.film-palettes {display:flex;gap:6px}
+.film-palettes button,#film-buttons button {
+  font-family:var(--display);font-size:.94rem;line-height:1.14;min-height:43px;flex:1;
+  border-radius:9px; padding:7px 5px; border:1px solid #536885; background:#1a2841;color:#eff4ff;
+}
+.film-palettes i {display:block;background:linear-gradient(105deg,#ffe389,#fc6951);width:85%;height:7px;border-radius:7px;margin:1px auto 6px}
+.film-palettes [data-lights="1"] i {background:linear-gradient(105deg,#ffdb89,#63fbea,#23aeee)}
+.film-palettes [data-lights="2"] i {background:linear-gradient(105deg,#ff88be,#8966ff)}
+.film-palettes button:is(:hover,[aria-pressed=true]) {color:#ffeaac;background:#493b42;border-color:#eab960}
+.film-progress {display:flex;justify-content:space-between;align-items:center}
+#film-score {color:#87efe1;font-variant-numeric:tabular-nums}
+#film-buttons {display:grid; grid-template-columns:1fr 1fr;gap:6px}
+#film-buttons button {text-align:left;display:flex;align-items:center;gap:7px;padding:7px 9px}
+#film-buttons button:last-child:nth-child(odd){grid-column:1/-1}
+#film-buttons button::before{content:'✦';color:#9caed0;font-size:1rem}
+#film-buttons button:hover,#film-buttons button[aria-pressed=true]{border-color:#84f2e1;background:#204853;}
+#film-buttons button[aria-pressed=true]::before{color:#ffe05f;text-shadow:0 0 7px #ffce39}
+#film-finale{min-height:45px}
+#film-track .secondary{font-size:.95rem;padding:7px 11px}
+#model-viewer .model-controls .secondary{min-height:39px;padding-inline:6px}
+#model-viewer .model-help{font-size:.89rem;color:#c9def1}
+#exhibit-show{background:linear-gradient(130deg,#122031,#1b2d41)}
+#exhibit-show .exhibit-show-reading {background:#1a3348}
+#exhibit-show .exhibit-show-actions button{flex:1 1 auto}
+#lab-demo {border:1px solid #90dfdd;color:#defffb;background:linear-gradient(100deg,#184852,#223c59)}
+@media(max-width:910px){
+  #model-viewer .model-workspace{grid-template-columns:minmax(0,1.75fr) minmax(248px,1fr);padding:10px;gap:10px}
+  .model-modes button{font-size:.87rem;padding-inline:3px}
+  #film-buttons button{font-size:.88rem;padding:5px}
+  #film-note,#film-cue{font-size:.9rem}
+  #model-viewer .model-controls button {min-width:35px}
+}
+@media(max-width:750px){
+  #model-viewer .model-workspace{grid-template-columns:minmax(0,1fr);padding:8px}
+  #model-viewer .model-modes {margin-bottom:6px;gap:2px;}
+  .model-modes button{font-size:.81rem;line-height:1.05;padding:4px 3px}
+  #model-viewer .exhibit-show-header{padding:7px 10px}
+  #model-viewer .model-surface,#model-viewer.cinematic .model-surface{aspect-ratio:1.36;max-height:48dvh}
+  #model-viewer .model-controls{margin-top:5px}
+  #film-track{margin-top:6px;gap:6px}
+  #film-track .secondary{min-width:62px;padding:5px;font-size:.83rem}
+  #film-director{gap:7px}
+  .film-plate {padding:9px 11px}
+  #film-place{font-size:.68rem;margin-bottom:4px}
+  #film-shot{top:5px;left:5px;font-size:.59rem}
+  #film-name{font-size:1.11rem}
+  #film-cue{margin-top:4px}
+  #model-viewer.cinematic .model-help{display:none}
+  #model-viewer .model-pin {width:24px;height:24px;font-size:.68rem;padding:0}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #model-viewer .model-workspace {grid-template-columns:minmax(0,1.6fr) minmax(230px,1fr)}
+  #model-viewer.cinematic .model-surface {aspect-ratio:1.8;max-height:none}
+  #model-viewer .model-modes{margin-bottom:2px}
+}
+

@@ -1,0 +1,161 @@
+:root {
+  --night: #121c23;
+  --panel: #202d2d;
+  --line: #58665d;
+  --holiday-pine: #192d29;
+  --holiday-red: #542c37;
+  --holiday-gold: #b88a5c;
+}
+
+body {
+  background: radial-gradient(ellipse at 18% -8%, #304942, #1a2730 44%, var(--night) 80%);
+}
+
+.toolbar {
+  background: #162724;
+  border-bottom-color: #78624a;
+}
+
+.toolbar .guide-button {
+  border-color: #947455;
+  background: #302f31;
+}
+
+.game-watermark {
+  background: var(--holiday-red);
+  border-color: var(--holiday-gold);
+}
+
+.cover {
+  border-color: var(--holiday-gold);
+  background-color: #11283c;
+  box-shadow: 0 12px 36px #07151a85;
+}
+
+.cover::before {
+  background: linear-gradient(90deg, #102032ed, #112136a3 33%, #0c1e320d 61%, transparent);
+}
+
+.cover-copy > .eyebrow { color: #ffe1a0; }
+.cover h1 strong { color: #ffda89; }
+.hero-actions .secondary { background: var(--holiday-pine); border-color: #707d62; }
+.hero-actions .secondary:hover { background: #33453a; }
+.route-preview img { object-position: center top; }
+
+.shop-cover {
+  border-color: var(--holiday-gold);
+  background: linear-gradient(120deg, #253b34, #1b292b 55%, #27323a);
+}
+
+.outpost-conversation { background: #22352f; }
+.outpost-bubble { background: #2d3e35; border-color: #a18359; }
+.outpost-bubble::after { background: #2d3e35; border-color: #a18359; }
+.outpost-bubble strong { color: #ffe1a0; }
+.outpost-exhibits { background: linear-gradient(#334638, #222d30); }
+
+.exhibit-show-header,
+.tutorial-header {
+  background: linear-gradient(105deg, #324437, #252d35 62%, #452b36);
+}
+
+.finish-card {
+  border-color: var(--holiday-gold);
+  background: radial-gradient(ellipse at 82% 36%, #354638, #231f2c 76%);
+}
+
+.playfield::before,
+.playfield::after,
+.tutorial-pit::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 1.2%;
+  width: min(25%, 210px);
+  height: 12%;
+  background: url("./assets/christmas-garland.webp") center top / 100% auto no-repeat;
+  pointer-events: none;
+}
+
+.playfield::before, .playfield::after { width: min(15%, 140px); }
+.playfield::before { left: 1.5%; }
+.playfield::after { right: 1.5%; }
+.tutorial-pit::before { left: 5%; }
+
+.holiday-visitor {
+  position: absolute;
+  z-index: 2;
+  height: min(15%, 96px);
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: var(--holiday-frame, 0%) top;
+  filter: drop-shadow(0 2px 3px #1c142a9e);
+}
+
+.holiday-glinch {
+  aspect-ratio: 1;
+  transform: translate(-50%, -97%) scaleX(var(--holiday-facing, 1));
+  background-image: url("./assets/christmas-glinch.webp");
+  background-size: 400% 100%;
+}
+.holiday-glinch[data-facing="left"] { --holiday-facing: -1; }
+.holiday-glinch[data-pose="step-b"] { --holiday-frame: 33.333333%; }
+.holiday-glinch[data-pose="grab"] { --holiday-frame: 66.666667%; }
+.holiday-glinch[data-pose="carry"] { --holiday-frame: 100%; }
+
+.holiday-santa {
+  aspect-ratio: 220 / 194;
+  transform: translate(-50%, -50%);
+  background-image: url("./assets/christmas-santa.webp");
+  background-size: 200% 100%;
+}
+.holiday-santa[data-pose="drop"] { --holiday-frame: 100%; }
+
+.holiday-notice {
+  position: absolute;
+  z-index: 6;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(54%, 320px);
+  padding: 4px 8px;
+  border: 1px solid #e5b97c;
+  border-radius: 7px;
+  background: #3f2633f5;
+  color: #fff0d5;
+  font-size: clamp(.67rem, 1.3vw, .94rem);
+  font-weight: 800;
+  line-height: 1.16;
+  text-align: center;
+  pointer-events: none;
+}
+.holiday-notice:empty { opacity: 0; }
+.holiday-notice[data-tone="bonus"] { background: #203f30f5; border-color: #e5c686; }
+
+.find.glinch-target::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px dashed #ffe192;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #602b3586;
+  pointer-events: none;
+}
+
+.find[data-kind="gift"] { z-index: 2; }
+.find[data-kind="gift"] img { filter: drop-shadow(0 1px 3px #171421) drop-shadow(0 0 4px #ffd879a8); }
+.find[data-kind="gift"] .find-label { color: #ffebac; border-color: #f3cd79; background: #233c31f0; }
+.find.gift-falling { pointer-events: none; }
+.find.gift-falling .find-label { visibility: hidden; }
+
+@media (max-width: 490px) {
+  .cover::before {
+    background: linear-gradient(0deg, #121c23fb 0%, #121c23dc 35%, #121c2352 66%, transparent 82%);
+  }
+}
+
+@media (max-width: 490px) and (orientation: portrait) {
+  .cover { min-height: 520px; }
+  .cover::before { background:linear-gradient(0deg,#121c23 4%,#121c23e8 39%,#101c2899 59%,transparent 78%); }
+  .cover h1 { margin-block: 9px 11px; }
+}

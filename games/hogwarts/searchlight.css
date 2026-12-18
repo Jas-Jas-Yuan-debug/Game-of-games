@@ -1,0 +1,8 @@
+.actions .equipment>#searchlight-choice{margin-top:8px;border-top:1px solid var(--line);border-radius:0 0 5px 5px}
+.actions .equipment>#searchlight-choice:disabled{opacity:.72;cursor:default}
+.actions .equipment>#searchlight-choice[aria-pressed="true"]{background:#384338}
+#flight-searchlight{display:inline-flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:#23332eec;color:#eeeada;pointer-events:auto;font:11px DM,sans-serif}
+#flight-searchlight[aria-pressed="true"]{color:#ffedb6}
+#flight-searchlight kbd{line-height:1.1;color:#283b30;background:#dbd6bd}
+#flight-searchlight:focus-visible,#searchlight-choice:focus-visible{outline:2px solid #e8c98a;outline-offset:2px}
+#flight-searchlight[hidden]{display:none}

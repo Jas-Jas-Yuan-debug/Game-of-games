@@ -1,0 +1,57 @@
+{
+  "water": 1.600000023841858,
+  "colliders": [
+    {
+      "name": "Loch | shingle beaches and graded shoals",
+      "surface": "soil",
+      "offset": 0,
+      "vertices": 10872,
+      "triangles": 19280
+    },
+    {
+      "name": "Loch | standable boulders and ledges",
+      "surface": "rock",
+      "offset": 361824,
+      "vertices": 23844,
+      "triangles": 45192
+    },
+    {
+      "name": "River guard rails and warning boards",
+      "surface": "wood",
+      "offset": 1190256,
+      "vertices": 564,
+      "triangles": 1020
+    }
+  ],
+  "detailNodes": [
+    "Loch | loose cobbles",
+    "Loch | sedges at sheltered inlets"
+  ],
+  "credit": "Dry River Pebbles and Rock Boulder Dry, Poly Haven, CC0",
+  "cameras": [
+    {
+      "eye": [
+        86,
+        2.01,
+        -142
+      ],
+      "lookAt": [
+        28,
+        2.7,
+        -137
+      ]
+    },
+    {
+      "eye": [
+        -169,
+        2.01,
+        -104
+      ],
+      "lookAt": [
+        -190,
+        2.3,
+        -58
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4bb"/><stop offset=".38" stop-color="#ffc647"/><stop offset="1" stop-color="#b45b21"/></linearGradient>
+<linearGradient id="iron" x2=".2" y2="1"><stop stop-color="#9dd6de"/><stop offset=".45" stop-color="#507392"/><stop offset="1" stop-color="#253754"/></linearGradient>
+<g id="wheel" stroke="#15182e" stroke-width="4"><circle r="15" fill="url(#iron)"/><circle r="7" fill="url(#gold)"/></g></defs>
+<path fill="#131c2e" stroke="#0b111b" stroke-width="4" d="M10 28 23 21H117L130 28 115 78H25Z"/>
+<path d="M10 28H130L117 73H23Z" fill="url(#iron)" stroke="#15182e" stroke-width="4"/>
+<path fill="#162b3f" stroke="#a8d8de" stroke-width="2" d="M27 38H113L106 63H34Z"/>
+<path d="M16 32L28 73H39L27 32M124 32L112 73H101L113 32" fill="url(#gold)" stroke="#4d3430" stroke-width="3"/>
+<rect x="4" y="23" width="132" height="12" rx="5" fill="url(#gold)" stroke="#281829" stroke-width="4"/>
+<rect x="17" y="69" width="106" height="9" rx="4" fill="url(#gold)" stroke="#281829" stroke-width="4"/>
+<use href="#wheel" x="38" y="82"/><use href="#wheel" x="102" y="82"/>
+</svg>

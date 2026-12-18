@@ -1,0 +1,49 @@
+HOGWARTS — CASTLE AND GROUNDS
+
+Castle geometry
+Hogwarts Castle by Sebastian on Printables, based on Hogwarts Castle Wizardry by leoworm with repairs by zzzy.
+https://www.printables.com/model/1214104
+https://www.thingiverse.com/thing:4922954
+https://www.printables.com/model/1178480
+The adapted castle model and combined 3D scene are available under Creative Commons Attribution-ShareAlike 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Adaptations include architectural-scale geometry, textured stone and slate, a north arcade opening, a covered footbridge, greenhouses, a Quidditch pitch, owlery, cottage, forest, lake, mountainous surroundings and a simulated Quaffle. The layout and dimensions are a film-inspired reconstruction. Original rights in the fictional setting belong to their respective owners.
+
+Materials and sky
+Photographic surface maps provided under CC0 by Poly Haven (https://polyhaven.com/). The Kloofendal 48d Partly Cloudy (Pure Sky) panorama is by Greg Zaal and Jarod Guest. Castle Brick 01, Roof Slates 03 and Cobblestone Floor 04 are by Rob Tuytel. Rock Face 04 and Rustic Stone Wall are by Dimitrios Savva. Grass Ground is by Charlotte Baglioni. Other grounds textures include Aerial Grass Rock, Brown Mud 03, Grey Roof 01 and Bark Brown 02 by Rob Tuytel, Stone Wall by Dario Barresi and Charlotte Baglioni, and Rock Boulder Dry by Dimitrios Savva and Rico Cilliers.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+
+Viewer
+three.js — MIT. Rapier — Apache-2.0. Draco — Apache-2.0.
+Cormorant Garamond, DM Sans and IBM Plex Mono are licensed under the SIL Open Font License. Notices are included in assets/licenses.
+
+The rail shuttle runs between Castle Halt and Pitch Halt at up to 36 km/h. The collision model uses estimated leather/surface friction, surface-dependent rolling resistance, drag and buoyancy.
+The celestial lighting uses the present instant and Shenzhen coordinates (22.5431 N, 114.0579 E). Cloud/irradiance estimates come from Open-Meteo (CC BY 4.0), or cloud observations from the Shenzhen Bao'an airport METAR served by the U.S. Aviation Weather Center. With no recent data it estimates a clear sky. Sky colour, city skyglow and exposure are simulated.
+https://open-meteo.com/
+https://aviationweather.gov/data/metar/?ids=ZGSZ
+
+Classrooms
+The three interiors, furnishings, pupils' uniforms, demonstrations, twelve lessons and field exercises were made for this reconstruction. Classroom timber uses Poly Haven’s CC0 Oak Wood Planks by Dimitrios Savva, Fine Grained Wood by Rob Tuytel, and Old Wooden Floor 01 by Charlotte Baglioni and Dario Barresi. The window panoramas show views rendered from this castle. Optional lesson voices are local speech recordings synthesized on macOS.
+Character anatomy, skin maps, eyes, brows, eyelashes, teeth, hair, dress suit, shoes, rig landmarks and body weights are adapted from MakeHuman Community's CC0 System Assets and the MPFB base mesh and rig data. Original asset credits include Data Collection AB, Joel Palmius and Jonas Hauquier. The fitted hairstyles, school tailoring and embroidered crests were made for this scene. Facial shape keys, pupil gaze, hand grips and recorded-speech jaw and lip curves animate the classroom performances.
+https://download.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.ASSETS.md
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Access
+The north main gate, opened masonry passages, lit galleries, meadow trails, cliff switchbacks and platform connections were adapted for this reconstruction. Ground routes are drawn from the walkable geometry. The separate flight searchlight is rated at 1,000 lm and 2,000 cd.
+
+Star positions and visual magnitudes: Hoffleit & Warren, Yale Bright Star Catalogue, 5th revised edition (VizieR V/50). https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50
+
+Black Lake
+The bank and shoal meshes follow the castle terrain at the 1.6 m waterline. Shore materials adapt Poly Haven’s CC0 Dry River Pebbles and Rock Boulder Dry assets. The Quaffle's leather panels, stitches and leather texture maps were made for this reconstruction.
+
+Castle and Highland details
+The bridge decking uses the Oak Wood Planks photographs credited above. The north gate's cut limestone, the spruce and marsh plant atlases and the bridge's end grain were made for this reconstruction. Fallen timber uses Bark Brown 02. The new mountain faces and scree beds use the existing CC0 rock and moorland surface maps.
+
+Close terrain detail — Leafy Grass and Forest Ground 04, Poly Haven (CC0).
+https://polyhaven.com/a/leafy_grass
+https://polyhaven.com/a/forest_ground_04
+
+Railway finishes
+The beaded lake-crimson panels, boiler rivets, woven carriage upholstery, folded roof and metal finishes were made for this reconstruction. Varnished teak adapts Poly Haven’s CC0 Fine Grained Wood by Rob Tuytel.

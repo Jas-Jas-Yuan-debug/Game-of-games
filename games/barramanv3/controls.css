@@ -1,0 +1,281 @@
+/* The tutorial is a full-screen layer. Its stage uses the same pads as a fight. */
+html:has(#control-school[open]) {overflow:hidden;overscroll-behavior:none}
+#control-school {
+  inset:0; margin:0; padding:0; border:none; border-radius:0;
+  width:100%; max-width:none; height:100vh; height:100dvh; max-height:none;
+  background:#100e17; color:var(--paper); font-family:var(--display);
+  --gut:clamp(12px,3vw,54px);
+  --in-left:max(var(--gut),env(safe-area-inset-left));
+  --in-right:max(var(--gut),env(safe-area-inset-right));
+}
+#control-school[open] {display:flex;flex-direction:column}
+#control-school::backdrop {background:#110c16}
+.school-header, .school-tools {
+  flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding-inline:var(--in-left) var(--in-right);
+}
+.school-header {
+  background:linear-gradient(105deg,#670b23a6,transparent 52%),var(--dots),#271724;
+  border-bottom:2px solid #09070a;
+  padding-block:calc(14px + env(safe-area-inset-top)) 14px;
+}
+.school-brand,.school-actions,.school-tools>div {display:flex;align-items:center;gap:8px}
+.school-brand span {
+  font-size:12px; letter-spacing:.08em; font-weight:950; color:#180c10;
+  background:var(--bolt); padding:4px 9px; transform:skewX(-9deg) rotate(-3deg);
+  box-shadow:3px 3px 0 #130a11; margin-right:8px;
+}
+#school-title {
+  margin:0; font:1000 italic clamp(22px,3vw,38px)/1 var(--display);
+  text-transform:uppercase; letter-spacing:-.04em; color:var(--paper); text-shadow:2px 3px #b00b28,3px 4px #070610;
+}
+#control-school :is(.school-header,.school-tools) button {
+  padding:7px clamp(12px,1.6vw,24px); background:#292330; color:#f4ebed;
+  font-size:15px; font-weight:750; line-height:1.1; border:1px solid #605463;
+  border-radius:5px; white-space:nowrap;
+}
+#control-school #school-save {background:var(--bolt);color:#210e18;border-color:#fff0a1;box-shadow:0 3px #b77219;font-weight:900}
+#control-school .school-tools button[aria-pressed=true] {background:#da1330;border-color:#ff8991;color:#fff;font-weight:900}
+#control-school :is(.school-header,.school-tools) button:is(:hover,:focus-visible) {border-color:var(--bolt);filter:brightness(1.12)}
+.school-tools {padding-block:10px; flex-wrap:wrap}
+#school-help {
+  flex:none; margin:0; padding:1px var(--in-right) 12px var(--in-left);
+  font-size:clamp(14px,1.4vw,18px); color:#f7f1ee; line-height:1.35;
+  border-bottom:3px solid var(--bolt);
+}
+#school-goals {gap:clamp(8px,1.4vw,20px);justify-content:space-between}
+#school-skill {
+  position:absolute; left:50%; top:12px; transform:translateX(-50%) skew(-6deg); pointer-events:none;
+  color:var(--core); font:900 italic clamp(13px,1.4vw,18px)/1.2 var(--display);
+  background:#100d21eb; text-transform:uppercase; padding:5px 12px; border-left:4px solid var(--core);
+  border-right:4px solid var(--core); box-shadow:2px 3px #0506137d; white-space:nowrap;
+}
+#control-school:not(.practicing) #school-skill {display:none}
+#school-goals span {font-weight:800;font-size:clamp(12px,1.5vw,16px);color:#d8d3dd}
+#school-goals span:before {content:"";display:inline-block;width:.7em;height:.7em;border:1.5px solid #817787;transform:rotate(45deg);margin-right:.5em}
+#school-goals span.done {color:#81f4cc}
+#school-goals span.done:before {content:"✓";transform:none;color:#122532;background:#81f4cc;border:none;text-align:center;width:1em;height:1em;line-height:1;font-weight:950}
+#school-field {
+  flex:1;min-height:160px;position:relative;overflow:hidden;isolation:isolate;
+  background:#0c213f; touch-action:none; -webkit-touch-callout:none;
+  -webkit-user-select:none;user-select:none;
+}
+#school-scene {display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
+#school-pads {position:absolute;inset:12px max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#school-field * {touch-action:none;-webkit-tap-highlight-color:transparent}
+#school-field:before {content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 -48px 100px #01091799}
+#school-pads {z-index:2}
+#control-school:not(.practicing) #school-pads>* {
+  cursor:grab; outline:2px dashed #ffdd73; outline-offset:4px;
+}
+#control-school:not(.practicing) #school-pads>:is(.moving,:focus-visible) {
+  filter:brightness(1.23);outline-style:solid;cursor:grabbing;z-index:3;
+}
+#control-school #school-pads>.blocked {outline:3px solid #ff534e}
+#control-school #school-pads>*:focus-visible {outline:3px solid #fff}
+body.school-layout #settings .pad-settings .setting-row {display:none}
+#settings #settings-tutorial {border:1px solid #d59e3e;color:var(--bolt);display:inline-flex;align-items:center;margin-top:5px}
+#settings #settings-tutorial:is(:hover,:focus-visible) {color:#17111d;background:var(--bolt)}
+#control-toast {
+  position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);
+  border-radius:6px;background:#132435;color:#afffda;border:1px solid #80ebc4;
+  font-weight:800;padding:10px 17px;z-index:100;box-shadow:0 4px 18px #0006;
+  text-align:center;pointer-events:none;width:max-content;max-width:90vw;
+}
+.is-fighting .arena-wrap .touch.arranged {
+  position:relative;pointer-events:none;overflow:visible;z-index:3;
+}
+.is-fighting .touch.arranged > div {display:contents;pointer-events:none}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px) {
+  .is-fighting.expanded-game .arena-wrap .touch.arranged {position:absolute;inset:auto 0 0; height:0}
+}
+:is(#school-pads, .touch.arranged) :is([data-pad],#joystick,[data-action]) {
+  box-sizing:border-box; position:absolute!important; inset:var(--py) auto auto var(--px)!important;
+  width:var(--diam)!important; height:var(--diam)!important; min-height:0!important; min-width:0!important;
+  margin:0!important; opacity:1!important; pointer-events:auto; user-select:none; -webkit-user-select:none;
+  touch-action:none; border-radius:50%; padding:0;
+}
+:is(#school-pads, .touch.arranged) :is([data-pad],#joystick,[data-action]) * {pointer-events:none}
+:is(#school-pads, .touch.arranged) .joystick {
+  border:2px solid #99e2ec; background:radial-gradient(circle,#092139eb 0 38%,#33617eeb 39% 41%,#102d48f5 42% 63%,#264965ed 64%);
+  box-shadow:0 4px 0 #020d1d,0 7px 13px #0208137d,inset 0 1px 5px #c8f7ff6e;
+}
+:is(#school-pads, .touch.arranged) .joystick-label {
+  left:0;top:8%;font-weight:900;color:#fff5da;line-height:1;font-size:clamp(9px,calc(var(--diam)*.109),13px);
+}
+:is(#school-pads, .touch.arranged) .joystick-thumb {
+  width:43%;height:43%; background:radial-gradient(circle at 35% 30%,#e4fffa,#67d6cd 49%,#168293);
+  box-shadow:0 4px 8px #010913b0;border-color:#b3fff0;
+}
+:is(#school-pads, .touch.arranged) .joystick.engaged {border-color:#cefff0;box-shadow:0 0 20px #28e8d790}
+:is(#school-pads, .touch.arranged) :is([data-pad=dodge],[data-action=dodge]) {--hi:#3a91c1;--lo:#103957;--rim:#abeaff}
+:is(#school-pads, .touch.arranged) :is([data-pad=skill],[data-action=skill]) {--hi:#7540ae;--lo:#2f165f;--rim:var(--core)}
+:is(#school-pads, .touch.arranged) :is([data-pad=cycle],[data-action=cycle]) {--hi:#0c9388;--lo:#053e44;--rim:#94ffe4}
+:is(#school-pads, .touch.arranged) :is([data-pad=fire],#fire) {--hi:#fe4958;--lo:#991128;--rim:#ffd9b9}
+:is(#school-pads, .touch.arranged) :is(button[data-pad],button[data-action],#fire) {
+  display:grid;place-items:center;align-content:center; gap:2px;line-height:1;
+  background:linear-gradient(155deg,var(--hi),var(--lo) 82%);border:2px solid var(--rim);
+  box-shadow:0 4px 0 #000b,0 6px 10px #01050f66,inset 0 2px 1px #fff4;
+  color:#fffcef;font-family:var(--display);
+}
+:is(#school-pads,.touch.arranged) button span {display:none}
+:is(#school-pads,.touch.arranged) :is(button,#fire) svg {display:block;width:calc(var(--diam)*.38);height:calc(var(--diam)*.38);fill:currentColor}
+:is(#school-pads,.touch.arranged) :is(button,#fire) small {font-weight:900;font-size:clamp(9px,calc(var(--diam)*.16),14px);letter-spacing:0}
+.touch.arranged #touch-skill[aria-disabled=true] {--hi:#465569;--lo:#162939;--rim:#9aaebf;color:#d8e5eb}
+.touch.arranged #touch-skill[aria-disabled=true] small {font-size:clamp(8px,calc(var(--diam)*.135),11px)}
+:is(#school-pads,.touch.arranged) :is(button,#fire).pressed {transform:translateY(2px);filter:brightness(1.32);box-shadow:0 0 16px var(--rim)}
+@media(max-width:730px),(max-height:540px) {
+  .school-brand span {display:none}
+  .school-header {padding-block:calc(6px + env(safe-area-inset-top)) 7px}
+  .school-tools {padding-block:6px}
+  #control-school :is(.school-tools,.school-header) button {font-size:13px; min-height:38px;padding:6px 10px}
+  #school-help {font-size:13px;padding-bottom:7px}
+  .school-actions,.school-tools>div {gap:5px}
+  #school-goals {gap:10px}
+}
+@media(max-width:620px) {
+  #school-goals {width:100%;padding:3px}
+  #control-school.practicing .school-tools>div:first-child {width:100%}
+  #control-school.practicing .school-tools button {flex:1}
+}
+@media(max-width:410px) {
+  #control-school {--gut:9px}
+  #school-title {font-size:clamp(15px,5vw,20px)}
+  #control-school :is(.school-tools,.school-header) button {padding:6px 7px;font-size:12px}
+  #school-help {font-size:13px}
+  #school-goals {gap:4px}
+}
+@media(max-height:365px) and (orientation:landscape) {
+  #control-school :is(.school-tools,.school-header) button {min-height:34px}
+  .school-tools {padding-block:4px}
+}
+
+/* A fan of four actions leaves the launch button under the thumb and the
+   smaller skill controls together, without increasing the tablet dock. */
+.skill-icon {display:block; pointer-events:none; width:38px; height:38px}
+/* In portrait, the scaled arena can be only 300 CSS pixels wide. Repeat
+   the equipped move at reading size above the thumb area. */
+#pocket-skill {display:none}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:599px) {
+  .is-fighting #pocket-skill {
+    flex:none;display:flex;align-items:center;gap:6px;min-height:36px;
+    padding:2px 10px;background:#17141e;color:var(--core);
+    text-transform:uppercase;font:italic 900 clamp(12px,3.6vw,17px)/1.1 var(--display);
+    border-top:1px solid #484152;
+  }
+  /* The hand-placed layout needs two usable rows below the arena. */
+  .is-fighting .arena-wrap .touch.arranged {min-height:clamp(142px,min(37dvh,calc(100dvh - 56.25vw - 100px)),234px)}
+  #pocket-skill .skill-icon {width:30px;height:30px}
+  #pocket-skill-state {
+    margin-left:auto;color:#fff6d4;background:#2d2836;border-left:3px solid var(--core);
+    padding:4px 7px;white-space:nowrap;font-size:12px;font-style:normal;
+  }
+}
+:is(.skills,.pause-skills) .skill-card {
+  grid-template-columns:36px minmax(0,1fr); grid-template-rows:1fr auto; align-items:end; gap:3px 6px;
+  padding:7px 6px; line-height:1.15;
+}
+.skill-card .skill-icon {grid-row:1/3;align-self:center;justify-self:center}
+.skill-card strong {font-weight:850}
+.skill-card:disabled .skill-icon {filter:grayscale(.7)}
+.skill-card[aria-pressed=true] .skill-icon {filter:drop-shadow(0 0 5px color-mix(in srgb,var(--boss) 45%,transparent))}
+:is(.skills,.pause-skills) .skill-card small {font-size:.73rem}
+:is(.skills,.pause-skills) .skill-card[aria-pressed=true] small {color:#87ffce}
+@media(max-width:1070px) {
+  .after-arena .skills {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:650px) {
+  .after-arena .skills,.pause-skills {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:388px) {
+  .pause-skills .skill-card {padding:6px 4px; grid-template-columns:28px minmax(0,1fr);column-gap:3px}
+  .pause-skills .skill-icon {width:29px;height:29px}
+  .pause-skills .skill-card strong {font-size:.77rem}
+}
+#touch-skill .skill-icon,#school-pads .skill-icon {
+  width:calc(var(--diam,66px)*.65);height:calc(var(--diam,66px)*.65); margin-top:-2px;
+}
+:is(#school-pads,.touch.arranged) button:is([data-pad=cycle],[data-action=cycle]) small {
+  font-size:clamp(8px,calc(var(--diam)*.143),10px); letter-spacing:-.03em;
+}
+:is(#school-pads,.touch.arranged) button:is([data-pad=skill],[data-action=skill]) {gap:0}
+:is(#school-pads,.touch) :is([data-action=cycle],[data-pad=cycle]) svg {display:block;width:25px;height:25px;pointer-events:none}
+#touch-cycle[aria-disabled=true] {--hi:#344356;--lo:#17212d;--rim:#8191ab;color:#ccd9e8}
+#touch-skill[aria-disabled=true] .skill-icon {filter:saturate(.55)}
+@media(pointer:coarse) {
+  .is-fighting .touch:not(.arranged) .action-pad {
+    width:226px; height:132px; position:relative; pointer-events:none; flex-shrink:0;
+  }
+  .is-fighting .touch:not(.arranged) .action-pad button {
+    box-sizing:border-box; position:absolute; pointer-events:auto; padding:0; border-radius:50%;
+    align-content:center; gap:2px; width:66px; height:66px; min-width:0; min-height:0;
+    border:2px solid var(--rim); background:linear-gradient(150deg,var(--lit),var(--base) 85%);
+    box-shadow:0 4px 0 var(--depth),0 5px 10px #0007,inset 0 2px 1px #fff3;
+    color:#fff; font-family:var(--display); line-height:1; opacity:1; font-variant-numeric:tabular-nums;
+  }
+  .touch .action-pad [data-action=dodge] {
+    left:42px; bottom:0; --lit:#31617d;--base:#193951;--rim:#93ddff;--depth:#0a2335;
+  }
+  .is-fighting .touch .action-pad #touch-cycle {
+    left:0;top:0;--lit:#0c9388;--base:#053e44;--rim:#94ffe4;--depth:#052529;
+  }
+  .is-fighting .touch .action-pad #touch-skill {
+    left:78px;top:0;--lit:#7540ae;--base:#2f165f;--rim:var(--core);--depth:#261439;gap:0;
+  }
+  .is-fighting .touch:not(.arranged) .action-pad #fire {
+    width:80px;height:80px;right:0;bottom:10px;--lit:#da394c;--base:#9b142c;--rim:#ffbeb2;--depth:#531528;
+  }
+  .is-fighting .touch .action-pad :is(#touch-skill,#touch-cycle)[aria-disabled=true] {
+    --lit:#354959;--base:#203340;--rim:#738594;--depth:#0a1b27;color:#c5d0db;
+  }
+  .is-fighting .touch:not(.arranged) .action-pad button.pressed {
+    transform:translateY(3px);box-shadow:0 0 15px var(--rim),inset 0 3px 5px #2006;filter:brightness(1.2);
+  }
+  .touch:not(.arranged) .action-pad button span {display:none}
+  .touch:not(.arranged) .action-pad button svg {display:block;width:24px;height:24px;fill:currentColor;pointer-events:none}
+  .touch:not(.arranged) .action-pad #fire svg {width:30px;height:30px}
+  .touch:not(.arranged) .action-pad button small {font-size:11px;letter-spacing:.02em}
+  .touch:not(.arranged) .action-pad #touch-cycle small {font-size:9.5px;letter-spacing:-.02em}
+  .touch:not(.arranged) .action-pad #touch-skill[aria-disabled=true] small {font-size:10px}
+}
+@media(pointer:coarse) and (max-height:540px),(pointer:coarse) and (max-width:599px) {
+  .is-fighting .touch:not(.arranged) .action-pad {width:184px;height:109px;--diam:54px}
+  .is-fighting .touch:not(.arranged) .action-pad button {width:54px;height:54px}
+  .is-fighting .touch:not(.arranged) .action-pad #fire {width:65px;height:65px;bottom:7px}
+  .is-fighting .touch:not(.arranged) .action-pad #touch-skill {left:63px}
+  .is-fighting .touch:not(.arranged) .action-pad [data-action=dodge] {left:31px}
+  .touch:not(.arranged) .action-pad button small {font-size:9px}
+  .touch:not(.arranged) .action-pad #touch-cycle small,
+  .touch:not(.arranged) .action-pad #touch-skill[aria-disabled=true] small {font-size:8px}
+}
+@media(pointer:coarse) and (max-height:540px) and (orientation:landscape) {
+  .expanded-game.is-fighting .touch:not(.arranged) {
+    align-items:flex-end; bottom:max(15px,env(safe-area-inset-bottom));
+  }
+  /* Small landscapes put Shuffle over the stick. Leaving the space between
+     the thumbs open keeps a ground-level foe visible on short 16:9 phones. */
+  .expanded-game.is-fighting .touch:not(.arranged) {
+    --thumb-left:max(13px,env(safe-area-inset-left));
+    --thumb-right:max(13px,env(safe-area-inset-right));
+    --lift-left:var(--badge-left,0px);--lift-right:var(--badge-right,0px);
+  }
+  .expanded-game .touch:not(.arranged) .movement-pad {margin-bottom:var(--lift-left)}
+  .expanded-game.is-fighting .touch:not(.arranged) .action-pad {position:static;width:118px;height:126px}
+  .expanded-game.is-fighting .touch:not(.arranged) .action-pad #touch-cycle {
+    left:calc(var(--thumb-left) + 11px);top:auto;bottom:calc(87px + var(--lift-left));
+  }
+  .expanded-game.is-fighting .touch:not(.arranged) .action-pad #touch-skill {
+    left:auto;right:var(--thumb-right);top:auto;bottom:calc(72px + var(--lift-right));
+  }
+  .expanded-game.is-fighting .touch:not(.arranged) .action-pad [data-action=dodge] {
+    left:auto;right:calc(var(--thumb-right) + 64px);bottom:calc(72px + var(--lift-right));
+  }
+  .expanded-game.is-fighting .touch:not(.arranged) .action-pad #fire {
+    right:calc(var(--thumb-right) + 20px);bottom:var(--lift-right);
+  }
+}
+@media(max-width:390px) {
+  #school-goals span {font-size:11px}
+  #school-goals span:before {margin-right:3px}
+}
+

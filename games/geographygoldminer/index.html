@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Explore ten timed mines and two unlockable Expert stages, answer questions about rocks and minerals, and bring ten interactive exhibits to life in the Christmas Edition of Geography Gold Mine.">
+  <meta name="theme-color" content="#162724">
+  <title>Geography Gold Mine · Christmas Edition</title>
+  <link rel="icon" href="./assets/gold.webp" type="image/webp">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./exhibit-show.css">
+  <link rel="stylesheet" href="./exhibit-model.css">
+  <link rel="stylesheet" href="./tutorial.css">
+  <link rel="stylesheet" href="./christmas.css">
+  <link rel="stylesheet" href="./expedition.css">
+  <link rel="stylesheet" href="./cinema.css">
+  <link rel="stylesheet" href="./mine-fx.css">
+  <link rel="stylesheet" href="./survey.css">
+  <script src="./content.js" defer></script>
+  <script src="./rock-lessons.js" defer></script>
+  <script src="./exhibit-lessons.js" defer></script>
+  <script src="./exhibit-reading-images.js" defer></script>
+  <script src="./quiz-bank.js" defer></script>
+  <script src="./holiday.js" defer></script>
+  <script src="./model-lab.js" defer></script>
+  <script src="./progress.js" defer></script>
+  <script src="./guidebook.js" defer></script>
+  <script src="./quiz.js" defer></script>
+  <script src="./exhibit-models.js" defer></script>
+  <script src="./monuments.js" defer></script>
+  <script src="./terrain.js" defer></script>
+  <script src="./artifacts.js" defer></script>
+  <script src="./studio-renderer.js" defer></script>
+  <script src="./audio.js" defer></script>
+  <script src="./cinema.js" defer></script>
+  <script src="./exhibit-model-viewer.js" defer></script>
+  <script src="./exhibit-show.js" defer></script>
+  <script src="./workshop.js" defer></script>
+  <script src="./outpost.js" defer></script>
+  <script src="./effects.js" defer></script>
+  <script src="./claw-motion.js" defer></script>
+  <script src="./tutorial.js" defer></script>
+  <script src="./hazards.js" defer></script>
+  <script src="./hazard-visuals.js" defer></script>
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="shell toolbar-inner">
+      <div class="toolbar-brand">
+        <button class="logo" id="menu" type="button" aria-label="Geography Gold Mine main menu">
+          <img src="./assets/gold.webp" alt="" width="34" height="34">
+          <span class="logo-title">Geography Gold Mine</span>
+          <span class="logo-title-compact" aria-hidden="true">Gold Mine</span>
+        </button>
+        <small class="game-watermark">Mr. Hu</small>
+      </div>
+      <div class="toolbar-actions">
+        <div id="fit-tools" class="fit-tools" hidden>
+          <button id="fit-toggle" class="secondary fit-toggle" type="button" aria-pressed="false" aria-controls="mine" title="Switch between fitted and standard mine views"><span aria-hidden="true">⛶</span> Fit screen</button>
+        </div>
+        <button id="guide-button" type="button" class="guide-button"><span aria-hidden="true">▤</span> Guidebook</button>
+        <button id="audio-toggle" type="button" class="sound" aria-pressed="true" aria-label="Sound on"><span aria-hidden="true">♫</span> <span id="audio-label">Sound on</span></button>
+      </div>
+    </div>
+  </header>
+  <audio id="theme" hidden preload="none" loop></audio>
+  <audio id="exhibit-soundtrack" hidden preload="none"></audio>
+
+  <main class="shell">
+    <section id="home" aria-labelledby="title">
+      <div class="cover">
+        <img class="cover-art" src="./assets/christmas-cover.webp" alt="Mr. Hu in a red winter cap beside Alfred Wegener in a green scarf in a mine dressed for Christmas" fetchpriority="high">
+        <div class="cover-copy">
+          <p class="eyebrow">Grade 5 · Christmas Edition</p>
+          <h1 id="title" tabindex="-1"><span>GEOGRAPHY</span><strong>GOLD MINE</strong></h1>
+          <p class="cover-description">Mine gems, build landmarks and light them up. Clear ten mines to unlock two secret destinations.</p>
+          <div class="hero-actions">
+            <button id="play" class="primary large" type="button">Start expedition <span aria-hidden="true">→</span></button>
+            <button id="lab-demo" class="secondary large" type="button" aria-haspopup="dialog">✦ Try the 3D light show</button>
+            <button id="how-to-play" class="secondary large" type="button" aria-haspopup="dialog" hidden>How to play</button>
+            <button id="new-run" class="secondary large" type="button" hidden>New expedition</button>
+          </div>
+        </div>
+        <small class="cover-watermark">Mr. Hu</small>
+      </div>
+      <section id="expert-route" class="expert-route" aria-labelledby="expert-heading">
+        <div class="expert-intro">
+          <h2 id="expert-heading">Expert mode</h2>
+          <p id="expert-status"></p>
+          <button id="expert-play" class="primary" type="button" hidden>Start Expert →</button>
+        </div>
+        <div class="destination sea"><span></span><strong>Deep Sea</strong><small>Currents &amp; vents</small></div>
+        <div class="destination peak"><span></span><strong>Mount Everest</strong><small>Ice &amp; rockfalls</small></div>
+      </section>
+      <div class="route-label"><h2>Plan your route</h2><span>Tap a mine to scout it</span></div>
+      <ol class="route-preview" id="route-preview" aria-label="Expedition route"></ol>
+    </section>
+
+    <section id="mine" hidden aria-labelledby="mine-name">
+      <div class="mine-console">
+        <div class="mine-header">
+          <div class="mine-title">
+            <p id="stage-count" class="eyebrow"></p>
+            <h1 id="mine-name" tabindex="-1"></h1>
+            <span id="strength-status" class="condition strength-status" title="Loaded claw reels in 65% faster in this mine" hidden>
+              <img src="./assets/gear-potion.webp" alt="">Strength active
+            </span>
+          </div>
+          <div class="mine-status">
+            <button id="pause-mine" class="secondary" type="button" aria-haspopup="dialog" title="Pause to see hazards and your collector star"><span>Ⅱ Pause</span> <b id="star-meter">☆ 0/3</b></button>
+            <span id="hazard-label" class="condition"></span>
+            <span id="mine-timer" class="cooling-timer" hidden></span>
+            <span id="encounter-label" class="condition encounter-label" role="status" hidden></span>
+            <button id="labels-toggle" class="secondary labels-toggle" type="button" aria-pressed="true">Map labels</button>
+          </div>
+        </div>
+        <section class="machine" aria-label="Playable mine">
+          <div class="mine-board">
+            <div class="field-hud" role="group" aria-label="Mine scores and time">
+              <div class="scoreboard">
+                <div class="hud-chip"><span class="coin-symbol" aria-hidden="true">✦</span><strong id="wallet">0</strong><small>Coins</small><span class="reward-glow" aria-hidden="true"></span></div>
+                <div class="hud-chip" id="streak-chip"><span class="streak-symbol" aria-hidden="true">↟</span><strong id="streak">0</strong><small>Streak</small></div>
+                <div class="hud-chip cart-chip" id="cart-chip" role="img" hidden>
+                  <span class="cart-picture" aria-hidden="true">
+                    <span id="cart-cargo"></span><img src="./assets/minecart.svg" alt="">
+                  </span>
+                  <strong><span id="slots-left">15</span><span id="cart-total">/15</span></strong><small>Slots left</small>
+                </div>
+              </div>
+              <div class="objective">
+                <div class="hud-chip haul-card">
+                  <strong id="haul-total"></strong><small>Haul target</small>
+                  <progress aria-label="Haul target" id="haul-meter"></progress>
+                  <span class="reward-glow" aria-hidden="true"></span>
+                </div>
+                <div class="hud-chip shift-clock" id="shift-clock">
+                  <img src="./assets/gear-watch.webp" alt="">
+                  <strong id="shift-time" role="timer" aria-label="Time left">1:10</strong><small>Time left</small>
+                </div>
+              </div>
+            </div>
+            <div id="playfield" class="playfield show-labels" data-stage="plates">
+              <div class="shade"></div>
+              <canvas id="terrain-canvas" width="1200" height="620" aria-hidden="true"></canvas>
+              <canvas id="geology-canvas" width="1200" height="620" aria-hidden="true"></canvas>
+              <div id="carriers" class="carriers" aria-hidden="true"></div>
+              <div id="finds" class="finds"></div>
+              <div id="holiday-glinch" class="holiday-visitor holiday-glinch" aria-hidden="true" hidden></div>
+              <div id="holiday-santa" class="holiday-visitor holiday-santa" aria-hidden="true" hidden></div>
+              <canvas id="action-canvas" width="1200" height="620" aria-hidden="true"></canvas>
+              <img id="miner" class="miner" src="./assets/christmas-miner-ready.webp" alt="" aria-hidden="true" loading="lazy">
+              <div id="boundary-map" class="boundary-map" hidden>
+                <span class="plate-arrow" id="plate-left" aria-hidden="true"></span>
+                <div><strong id="boundary-type"></strong><small id="boundary-motion"></small></div>
+                <span class="plate-arrow" id="plate-right" aria-hidden="true"></span>
+              </div>
+              <span id="float-score" class="float-score" aria-hidden="true" hidden></span>
+              <div id="stamp" class="stamp" aria-hidden="true" hidden><span>✓</span> <b>HAUL TARGET MET</b></div>
+              <div id="holiday-notice" class="holiday-notice" role="status" aria-atomic="true"></div>
+              <div id="time-up" class="time-up" hidden>
+                <div class="round-result">
+                  <h2 id="round-title" tabindex="-1">Time’s up!</h2>
+                  <p id="round-summary"></p>
+                  <button id="round-action" type="button" class="primary"></button>
+                </div>
+              </div>
+            </div>
+            <div class="controls" role="group" aria-label="Claw controls">
+              <div class="aim-actions">
+                <button id="left" class="key-button" type="button" aria-label="Aim left">←</button>
+                <button id="right" class="key-button" type="button" aria-label="Aim right">→</button>
+                <button id="air-pipe" class="secondary tool-button" type="button" aria-label="Air Pipe" title="Blow the current load off the claw">
+                  <img src="./assets/gear-pipe.webp" alt="">
+                  <span>Air Pipe</span> <b id="pipe-count">2</b> <kbd>P</kbd>
+                </button>
+              </div>
+              <span id="aimed" class="aimed" role="status" hidden></span>
+              <button id="drop" class="primary drop" type="button"><span aria-hidden="true">↓</span> <span id="drop-label">Drop claw</span> <kbd>Space</kbd></button>
+            </div>
+          </div>
+          <div class="mine-updates">
+            <div class="cart-strip" id="cart-strip" hidden>
+              <div id="slot-meter" aria-hidden="true"></div>
+              <span id="cart-pace"></span>
+            </div>
+            <div class="exit-strip" id="exit-strip" hidden>
+              <span id="exit-note">Target met. Keep mining or take the field quiz.</span>
+              <button id="next" class="primary" type="button">Take field quiz →</button>
+            </div>
+            <div class="discovery-strip" id="discovery" hidden>
+              <span id="discovery-name"></span>
+              <button id="inspect-discovery" class="secondary" type="button">Open fossil entry →</button>
+            </div>
+            <p id="radio" role="status" class="radio"></p>
+          </div>
+        </section>
+      </div>
+      <details class="mine-notes">
+        <summary>Mine notes, controls, and ledger</summary>
+        <div class="note-cards">
+          <div class="field-card">
+            <div class="field-heading"><div class="field-icon" aria-hidden="true">⌖</div><h2>Mine conditions</h2></div>
+            <p id="mine-brief"></p>
+            <p class="loot-tip">The Christmas Glinch pockets loose rocks. When Santa visits, haul his presents with the claw for bonus coins.</p>
+          </div>
+          <div class="field-card">
+            <div class="field-heading"><div class="field-icon" aria-hidden="true">✦</div><h2>Cart ledger</h2></div>
+            <ul class="ledger" id="ledger"></ul>
+          </div>
+          <div class="brief-controls">
+            <h2>Claw controls</h2>
+            <p>Tap a find to mark it and check its value. The swing slows as the claw lines up. Catch your marked find for 8 extra wallet coins. Rockfall rubble earns nothing. Every catch takes one slot.</p>
+            <p>For a collector star, mark and catch three different minerals in one mine and clear its quiz. Tap Pause to see your collection. Stars are optional.</p>
+            <p id="cart-rule" class="loot-tip">Visit the Gear shop between mines to add up to three cart slots. Use the Air Pipe while reeling to discard a find and save a slot. Gear bonuses go into your wallet. Only the base value fills the haul meter.</p>
+            <p class="loot-tip">Press <kbd>P</kbd> or use the Air Pipe to drop a heavy load. Workshop finds earn coins and add a sample to your crate. The guidebook pauses the clock.</p>
+            <p id="equipped" hidden></p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section id="shop" hidden aria-labelledby="shop-title">
+      <div class="shop-cover">
+        <div class="shop-brief">
+          <p id="shop-count" class="eyebrow"></p>
+          <h1 id="shop-title" tabindex="-1">Minecart Outpost</h1>
+          <p class="shop-wallet"><span aria-hidden="true">✦</span> <b id="shop-wallet">0</b> coins to spend</p>
+          <div class="outpost-actions">
+            <button id="workshop-button" class="primary" type="button" aria-haspopup="dialog">Enter Exhibit Hall</button>
+            <a class="secondary outpost-link" href="#gear-shop">Gear shop</a>
+          </div>
+        </div>
+        <div id="outpost-stage" class="outpost-stage" aria-hidden="true">
+          <div class="outpost-keeper"></div>
+          <img class="outpost-cart" src="./assets/christmas-outpost-cart.webp" alt="" loading="lazy">
+          <div class="outpost-sparks"><i></i><i></i><i></i></div>
+        </div>
+        <div class="outpost-conversation">
+          <div class="outpost-bubble" role="status" aria-atomic="true">
+            <strong>Alfred Wegener</strong>
+            <p id="outpost-line"></p>
+          </div>
+          <div class="outpost-actions outpost-questions" id="outpost-questions" role="group" aria-label="Questions for Alfred Wegener">
+            <button id="outpost-talk" class="secondary" type="button" data-outpost-topic="all">Talk to Wegener</button>
+            <button class="secondary" type="button" data-outpost-topic="gear">Gear and props</button>
+            <button class="secondary" type="button" data-outpost-topic="build">Build exhibits</button>
+            <button class="secondary" type="button" data-outpost-topic="explore">Explore exhibits</button>
+          </div>
+        </div>
+      </div>
+      <section class="outpost-exhibits" aria-labelledby="exhibit-shelf-heading">
+        <div class="exhibit-heading">
+          <h2 id="exhibit-shelf-heading">Exhibit Hall</h2>
+          <p id="exhibit-shelf-progress"></p>
+        </div>
+        <div id="exhibit-shelf" class="exhibit-shelf"></div>
+      </section>
+      <section id="gear-shop" aria-labelledby="gear-heading">
+        <div class="gear-heading">
+          <h2 id="gear-heading">Gear shop <span id="gear-coins" class="coin-chip"></span></h2>
+          <button id="descend" type="button" class="primary large"></button>
+        </div>
+        <p id="next-goals"></p>
+        <button id="survey-next" class="secondary" type="button" aria-haspopup="dialog">Scout the next mine</button>
+        <p id="shop-status" role="status"></p>
+        <div id="goods" class="goods"></div>
+      </section>
+    </section>
+
+    <section id="finish" hidden aria-labelledby="finish-title">
+      <div class="finish-card">
+        <div>
+          <p class="eyebrow">FIELD EXPEDITION</p>
+          <h1 id="finish-title" tabindex="-1">All ten mines cleared!</h1>
+          <p id="finish-note"></p>
+          <dl id="results"></dl>
+          <button id="finish-expert" class="primary large" type="button">Start Expert →</button>
+          <button id="again" class="secondary large" type="button">Play again →</button>
+          <button id="finish-workshop" class="secondary large" type="button" aria-haspopup="dialog">Visit Exhibit Hall</button>
+          <button id="finish-book" class="secondary large" type="button">Open guidebook</button>
+        </div>
+        <img src="./assets/christmas-miner-cheer.webp" alt="Mr. Hu in his Christmas cap celebrating the completed expedition" width="300" height="300" loading="lazy">
+      </div>
+    </section>
+
+    <footer class="footer">
+      <details>
+        <summary>Learning and artwork sources</summary>
+        <p>Most mine quizzes draw on the Grade 5 Rocks and Minerals slides, Identifying Rocks slides, and Identifying Rocks booklet.</p>
+        <p>Sunset Dunes and Aurora Glacier feature original AI-generated landscapes. Their hazards illustrate wind and ice movement at game speed.</p>
+        <ul id="sources"></ul>
+      </details>
+      <span>Music · <cite>Under the Ridge</cite></span>
+    </footer>
+  </main>
+
+  <dialog id="workshop" class="workshop" aria-labelledby="workshop-title">
+    <div class="workshop-heading">
+      <div>
+        <div class="panel-brand"><h2 id="workshop-title">Exhibit Hall</h2><small class="game-watermark">Mr. Hu</small></div>
+        <p id="workshop-progress"></p>
+      </div>
+      <div class="workshop-actions">
+        <b id="hall-coins" class="coin-chip" aria-live="polite"></b>
+        <button id="workshop-lab" type="button" class="secondary">Rock lab</button>
+        <form method="dialog"><button type="submit" class="secondary">Close</button></form>
+      </div>
+    </div>
+    <div class="workshop-content">
+      <div class="hall-room" id="hall-room" aria-label="Exhibit cases"></div>
+      <p>Mine or buy samples to build a model. Try its 3D treasure hunt, then pass the exhibit quiz to unlock a light show you can direct.</p>
+      <section class="sample-crate" aria-labelledby="sample-crate-title">
+        <h3 id="sample-crate-title">Sample crate</h3>
+        <div id="workshop-crate"></div>
+      </section>
+      <p id="workshop-status" class="workshop-status" role="status"></p>
+      <div id="workshop-projects" class="workshop-projects"></div>
+    </div>
+  </dialog>
+
+  <dialog id="survey-map" aria-labelledby="survey-title">
+    <header>
+      <div><p id="survey-label" class="eyebrow"></p><h2 id="survey-title"></h2></div>
+      <form method="dialog"><button class="primary" id="survey-close">Close</button></form>
+    </header>
+    <div class="survey-body">
+      <div id="survey-stats"></div>
+      <p id="survey-summary"></p>
+      <h3>Watch for these hazards</h3><div id="survey-weather"></div>
+      <div id="star-task"><h3 id="star-title"></h3><p id="star-status"></p></div>
+      <h3 id="survey-heading">Valuable finds</h3><div id="survey-loot"></div>
+      <p>Tap a find to mark it. Try dropping when the dashed ring turns solid. Catch your mark for 8 extra wallet coins.</p>
+    </div>
+  </dialog>
+  <dialog id="exhibit-show" class="exhibit-show" aria-labelledby="exhibit-show-title" aria-describedby="exhibit-show-caption">
+    <header class="exhibit-show-header">
+      <div>
+        <div class="panel-brand"><p id="exhibit-show-material"></p><small class="game-watermark">Mr. Hu</small></div>
+        <h2 id="exhibit-show-title"></h2>
+      </div>
+      <form method="dialog"><button class="secondary" type="submit">Back to Hall</button></form>
+    </header>
+    <div class="exhibit-show-content">
+      <div id="exhibit-show-stage" class="show-stage" role="group" aria-labelledby="exhibit-show-title"></div>
+      <div class="exhibit-show-details">
+        <div class="exhibit-show-actions">
+          <button id="exhibit-cinema" class="primary" type="button" hidden>✦ Play 3D light show</button>
+          <button id="exhibit-show-read" class="primary" type="button" aria-haspopup="dialog">Read exhibit</button>
+          <button id="exhibit-show-unlock" class="secondary" type="button" aria-haspopup="dialog">Take exhibit quiz</button>
+          <button id="exhibit-show-model" class="secondary" type="button" aria-haspopup="dialog">Inspect in 3D</button>
+          <button id="exhibit-show-replay" class="secondary" type="button"></button>
+          <button id="exhibit-show-discover" class="secondary" type="button"></button>
+        </div>
+        <div class="exhibit-show-reading">
+          <p id="exhibit-show-caption" role="status"></p>
+          <p id="exhibit-show-fact"></p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="exhibit-reading" class="exhibit-notes" aria-labelledby="exhibit-reading-title">
+    <header class="exhibit-show-header">
+      <div>
+        <p class="eyebrow">Exhibit reading</p>
+        <h2 id="exhibit-reading-title" tabindex="-1"></h2>
+      </div>
+      <form method="dialog"><button class="secondary" type="submit">Back to exhibit</button></form>
+    </header>
+    <div class="exhibit-notes-content">
+      <p id="exhibit-reading-place" class="exhibit-notes-place"></p>
+      <div id="exhibit-reading-sections" class="exhibit-notes-sections"></div>
+      <details class="exhibit-notes-sources">
+        <summary>Research sources</summary>
+        <ul id="exhibit-reading-sources"></ul>
+      </details>
+    </div>
+    <footer class="exhibit-notes-footer">
+      <button id="exhibit-reading-quiz" class="primary" type="button" aria-haspopup="dialog">Take exhibit quiz</button>
+    </footer>
+  </dialog>
+
+  <dialog id="model-viewer" class="model-viewer" aria-labelledby="model-title">
+    <header class="exhibit-show-header">
+      <div>
+        <p class="eyebrow"><span id="model-kind">3D study model</span> &nbsp; <span id="model-balance" class="coin-chip"></span></p>
+        <h2 id="model-title"></h2>
+      </div>
+      <form method="dialog"><button class="secondary" type="submit">Back to exhibit</button></form>
+    </header>
+    <div class="model-workspace">
+      <div class="model-stage-panel">
+        <div class="model-modes" aria-label="3D activities" role="group">
+          <button type="button" data-lab="study" aria-pressed="true">Explore</button>
+          <button type="button" data-lab="film" aria-pressed="false">✦ Light show</button>
+          <button type="button" data-lab="hunt" aria-pressed="false">Treasure hunt</button>
+          <button type="button" data-lab="style" aria-pressed="false">Scenery</button>
+        </div>
+        <div class="model-surface" id="model-surface">
+          <canvas id="model-canvas" tabindex="0" aria-describedby="model-help">Use the part buttons to read each detail.</canvas>
+          <div class="model-pins" id="model-pins"></div>
+          <span id="model-caption" hidden></span>
+          <span id="film-shot" hidden></span>
+        </div>
+        <div id="film-track" hidden>
+          <button id="film-toggle" class="secondary" type="button">Pause</button>
+          <input type="range" id="film-seek" min="0" max="1000" value="0" aria-label="Light show timeline">
+          <button id="film-end" type="button" class="secondary">Skip to lights</button>
+        </div>
+        <div class="model-controls" role="group" aria-label="View controls">
+          <button class="secondary" type="button" data-model-control="left" aria-label="Rotate left" title="Rotate left">←</button>
+          <button class="secondary" type="button" data-model-control="right" aria-label="Rotate right" title="Rotate right">→</button>
+          <button class="secondary" type="button" data-model-control="out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button class="secondary" type="button" data-model-control="in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button class="secondary" type="button" id="model-spin" aria-pressed="false">Spin</button>
+          <button class="secondary" type="button" id="model-markers" aria-pressed="true">Pins</button>
+          <button class="secondary" type="button" data-model-control="reset" aria-label="Reset view">Reset<span class="model-reset-extra"> view</span></button>
+        </div>
+        <label class="lab-slider">Pull apart <input type="range" id="model-spread" min="0" max="100" value="0"><output for="model-spread" id="model-percent">0%</output></label>
+        <p id="model-help" class="model-help">Drag or use arrow keys to rotate. Tap a part or a pin to inspect it.</p>
+      </div>
+      <aside class="model-panel">
+        <section id="film-director" hidden>
+          <div class="film-plate"><p class="eyebrow" id="film-place"></p><h3 id="film-name"></h3>
+            <p id="film-cue"></p>
+          </div>
+          <div class="film-palettes" role="group" aria-label="Light colors">
+            <button type="button" data-lights="0"><i></i>Sunset</button>
+            <button type="button" data-lights="1"><i></i>Aurora</button>
+            <button type="button" data-lights="2"><i></i>Orchid</button>
+          </div>
+          <div class="film-progress"><strong>Light the parts</strong><b id="film-score"></b></div>
+          <div id="film-buttons"></div>
+          <button id="film-finale" type="button" class="primary">✦ Light everything</button>
+          <p id="film-note" role="status"></p>
+        </section>
+        <section id="film-lock" hidden>
+          <h3>Unlock the light show</h3>
+          <p>Answer three exhibit questions to watch this model transform. Then choose the colors and light each part.</p>
+          <button id="film-quiz" class="primary" type="button">Take exhibit quiz →</button>
+        </section>
+        <section id="model-mission" hidden>
+          <div class="mission-meta"><b id="model-step"></b><span id="model-medal"></span></div>
+          <p id="model-clue"></p>
+          <p id="model-answer" role="status" aria-atomic="true"></p>
+          <button class="primary" type="button" id="model-submit">Check answer</button>
+          <small>Each wrong answer costs 10% of your coins.</small>
+        </section>
+        <section id="model-styles" hidden>
+          <h3>Set the scene</h3>
+          <p>Preview a backdrop. Buy it once to use it on every model this expedition.</p>
+          <div id="model-swatches"></div>
+          <button type="button" id="model-equip" class="primary"></button>
+          <p id="model-purchase" role="status"></p>
+          <label class="lab-slider">Light angle <input id="model-light" type="range" min="-160" max="160" value="-43"></label>
+        </section>
+        <div class="model-reading" id="model-notes" aria-live="polite" aria-atomic="true">
+          <h3 id="model-detail-title"></h3>
+          <p id="model-detail-text"></p>
+        </div>
+        <div class="model-part-buttons" id="model-part-buttons" role="group" aria-label="Model parts"></div>
+        <button type="button" id="model-solo" class="secondary" aria-pressed="false" disabled>Isolate selected part</button>
+        <p class="model-source" id="model-source"></p>
+      </aside>
+    </div>
+  </dialog>
+
+  <dialog id="tutorial" class="tutorial" aria-labelledby="tutorial-title">
+    <header class="tutorial-header">
+      <div>
+        <p id="tutorial-count" class="eyebrow">Tutorial · 1 of 4</p>
+        <h2 id="tutorial-title" tabindex="-1">Meet the expedition team</h2>
+      </div>
+      <form method="dialog"><button class="secondary" type="submit">Exit tutorial</button></form>
+    </header>
+    <div id="tutorial-body" class="tutorial-body">
+      <section class="tutorial-intro" data-tutorial-step="welcome" data-title="Meet the expedition team" data-next="Practice the claw">
+        <figure class="tutorial-cover">
+          <img src="./assets/christmas-cover.webp" alt="Mr. Hu holds a compass beside Alfred Wegener under a Christmas garland">
+        </figure>
+        <div class="tutorial-notes">
+          <p class="tutorial-lead">Reach the target before time or cart space runs out. Every item you bring up takes one slot. Empty drops only cost time.</p>
+          <article class="tutorial-note">
+            <h3>Normal · 10 mines</h3>
+            <p id="challenge-info"></p>
+            <p>Buy up to three extra slots at the outpost. Finish all ten mines and their quizzes to unlock Expert mode.</p>
+          </article>
+          <article class="tutorial-note">
+            <h3>Mr. Hu</h3>
+            <p>The miner holding the compass is your character. You control his claw in each mine.</p>
+          </article>
+          <article class="tutorial-note">
+            <h3>Alfred Wegener</h3>
+            <p>The scientist beside Mr. Hu proposed continental drift, the idea that the continents move over time. In the game, he runs the Minecart Outpost.</p>
+            <a href="https://www.awi.de/en/about-us/organisation/alfred-wegener.html" target="_blank" rel="noopener noreferrer">Read about Alfred Wegener</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="tutorial-practice" data-tutorial-step="haul" data-title="Practice the haul" data-next="Visit the outpost" hidden>
+        <p class="tutorial-lead">Catch both finds to fill your haul meter. Each find you reel in adds its value to your haul and pays you coins.</p>
+        <div class="tutorial-board">
+          <div class="tutorial-hud">
+            <div><span>Practice haul</span><strong id="tutorial-haul">0</strong></div>
+            <progress id="tutorial-haul-meter" aria-label="Practice haul target" value="0" max="1"></progress>
+            <div><span>Coins</span><strong id="tutorial-coins">0</strong></div>
+            <div><span>Crate</span><strong id="tutorial-crate">0 samples</strong></div>
+          </div>
+          <div class="tutorial-pit" role="group" aria-label="Practice mine" aria-describedby="tutorial-aim-instructions">
+            <canvas id="tutorial-canvas" width="760" height="320" aria-hidden="true"></canvas>
+            <button class="tutorial-find" type="button" data-tutorial-find="limestone" data-size="standard" data-x="266" data-y="218">
+              <img src="./assets/limestone.webp" alt="" draggable="false">
+              <span>Limestone <b></b></span>
+            </button>
+            <button class="tutorial-find" type="button" data-tutorial-find="gold" data-size="small" data-x="490" data-y="212">
+              <img src="./assets/gold.webp" alt="" draggable="false">
+              <span>Gold <b></b></span>
+            </button>
+          </div>
+          <div class="tutorial-controls" role="group" aria-label="Practice claw controls">
+            <button id="tutorial-left" class="key-button" type="button" aria-label="Aim left">←</button>
+            <button id="tutorial-right" class="key-button" type="button" aria-label="Aim right">→</button>
+            <button id="tutorial-drop" class="primary" type="button">Drop claw <kbd>Space</kbd></button>
+          </div>
+        </div>
+        <p id="tutorial-aim-instructions" class="tutorial-tip">Use the arrow keys or buttons to aim. Press Space or tap Drop claw when the line points at a find. In practice, you can also tap a find to line it up.</p>
+        <p id="tutorial-haul-status" class="tutorial-status" role="status" aria-atomic="true"></p>
+      </section>
+
+      <section class="tutorial-outpost" data-tutorial-step="outpost" data-title="Visit the Minecart Outpost" data-next="Build an exhibit" hidden>
+        <div class="tutorial-outpost-art" role="img" aria-label="Wegener meets Mr. Hu’s cart at the outpost, beside a lit Christmas tree">
+          <div class="tutorial-keeper" aria-hidden="true"></div>
+          <img src="./assets/christmas-outpost-cart.webp" alt="" loading="lazy">
+        </div>
+        <div class="tutorial-notes">
+          <p class="tutorial-lead">Tap a find to mark it. The swing slows as you line up. Catch it for 8 extra wallet coins. Use an Air Pipe to discard unwanted loads. After reaching the target, answer three questions. Each wrong answer costs 10% of your coins.</p>
+          <article class="tutorial-note tutorial-shop-note">
+            <img src="./assets/gear-lamp.webp" alt="">
+            <div><h3>Gear shop</h3><p>Spend coins on tools. Ask Wegener how they work. A Survey Lamp shows your aiming line in the next mine.</p></div>
+          </article>
+          <article class="tutorial-note tutorial-shop-note">
+            <img src="./assets/limestone.webp" alt="">
+            <div><h3>Exhibit Hall</h3><p>Collect samples or buy the ones you need. Build a model, then try its 3D treasure hunt for 60 coins.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="tutorial-build" data-tutorial-step="build" data-title="Build and light an exhibit" hidden>
+        <figure id="tutorial-display" class="tutorial-display" data-view="plans">
+          <img src="./assets/model-pyramid.webp" alt="Practice model of the Great Pyramid of Giza" loading="lazy">
+          <figcaption id="tutorial-display-label">Great Pyramid practice model</figcaption>
+        </figure>
+        <div class="tutorial-notes">
+          <div class="tutorial-note">
+            <h3>Build the model</h3>
+            <p>Use the limestone you just collected. In the Exhibit Hall, the Great Pyramid of Giza takes <span id="tutorial-limestone-required">5</span> limestone samples.</p>
+            <button id="tutorial-build" class="primary" type="button">Build practice pyramid</button>
+          </div>
+          <div class="tutorial-note">
+            <h3>Bring it to life</h3>
+            <p>Answer one question here to light your model. In the hall, read the exhibit notes and answer three questions to unlock its scene.</p>
+            <button id="tutorial-quiz" class="primary" type="button" disabled>Take practice quiz</button>
+          </div>
+          <p id="tutorial-build-status" class="tutorial-status" role="status" aria-atomic="true"></p>
+        </div>
+      </section>
+    </div>
+    <footer class="tutorial-footer">
+      <button id="tutorial-back" class="secondary" type="button" disabled>Back</button>
+      <button id="tutorial-next" class="primary" type="button">Practice the claw</button>
+    </footer>
+  </dialog>
+
+  <dialog id="field-quiz" class="field-quiz" aria-labelledby="quiz-title">
+    <header class="quiz-header">
+      <div>
+        <p id="quiz-kind" class="eyebrow"></p>
+        <h2 id="quiz-title"></h2>
+      </div>
+      <form method="dialog"><button id="quiz-back" class="secondary" type="submit">Back</button></form>
+    </header>
+    <div class="quiz-content">
+      <div class="quiz-meter">
+        <p id="quiz-step"></p>
+        <progress id="quiz-progress" aria-label="Correct answers"></progress>
+      </div>
+      <p class="quiz-wallet"><b id="quiz-balance"></b> <span>Each wrong answer costs 10% of your coins.</span></p>
+      <h3 id="quiz-prompt" tabindex="-1"></h3>
+      <div id="quiz-choices" class="quiz-choices" role="group" aria-labelledby="quiz-prompt"></div>
+      <p id="quiz-feedback" class="quiz-feedback" role="status" aria-atomic="true"></p>
+      <div class="quiz-actions">
+        <button id="quiz-hint" class="secondary" type="button">Show a clue</button>
+        <button id="quiz-next" class="primary" type="button" hidden>Next question</button>
+      </div>
+      <section id="quiz-reading" class="quiz-reading" aria-labelledby="quiz-reading-title" hidden>
+        <h3 id="quiz-reading-title"></h3>
+        <p id="quiz-reading-copy"></p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="guide" class="guidebook" aria-labelledby="guide-title">
+    <div class="guide-header">
+      <div>
+        <div class="panel-brand"><p class="eyebrow">FIELD GUIDE</p><small class="game-watermark">Mr. Hu</small></div>
+        <h2 id="guide-title">Prospector’s Guidebook</h2>
+      </div>
+      <form method="dialog"><button class="book-button" type="submit">Close</button></form>
+    </div>
+    <nav class="book-tabs" aria-label="Guidebook sections">
+      <button type="button" data-book="classroom" aria-pressed="true">Rock lab</button>
+      <button type="button" data-book="specimens" aria-pressed="false">All specimens</button>
+      <button type="button" data-book="fossils" aria-pressed="false">Fossils &amp; drift</button>
+      <button type="button" data-book="hazards" aria-pressed="false">Earth hazards</button>
+      <button type="button" data-book="maps" aria-pressed="false">Field maps</button>
+    </nav>
+    <div class="book-content" id="book-content" tabindex="0"></div>
+  </dialog>
+
+  <dialog id="image-dialog" aria-labelledby="image-heading">
+    <div class="dialog-heading">
+      <div class="panel-brand"><h2 id="image-heading">Inspect the field evidence</h2><small class="game-watermark">Mr. Hu</small></div>
+      <form method="dialog"><button aria-label="Close field evidence" class="secondary" type="submit">Close</button></form>
+    </div>
+    <div class="evidence-scroll">
+      <img id="full-image" alt="">
+      <p id="full-image-caption" class="evidence-caption" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title" class="small-dialog">
+    <div class="panel-brand"><h2 id="reset-title">Start a new expedition?</h2><small class="game-watermark">Mr. Hu</small></div>
+    <p>Your normal expedition will be replaced when you finish the tutorial and enter Fossil Basin. Expert progress stays on this browser.</p>
+    <div class="dialog-actions">
+      <button class="secondary" id="cancel-reset" type="button">Cancel</button>
+      <button class="primary" id="confirm-reset" type="button">Start over</button>
+    </div>
+  </dialog>
+
+  <div id="copyright-mark">© Yutai Hu</div>
+  <noscript><p class="shell">Enable JavaScript to play Geography Gold Mine.</p></noscript>
+</body>
+</html>
+
