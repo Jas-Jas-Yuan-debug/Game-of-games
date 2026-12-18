@@ -854,6 +854,7 @@
   }
 
   function setupMine() {
+    plan = null;
     labelsButton.setAttribute('aria-pressed', 'true');
     playfield.classList.add('show-labels');
     resetClaw();
@@ -963,26 +964,26 @@
     return clawMotion.limit(pivot, claw.angle, fieldWidth, fieldHeight);
   }
 
-  function collision(from, to, preview = false) {
-    const direction = { x: Math.sin(claw.angle), y: Math.cos(claw.angle) };
+  function collision(from, to, preview = false, angle = claw.angle) {
+    const direction = { x: Math.sin(angle), y: Math.cos(angle) };
     const extra = hasGear('grip') ? 10 : 0;
-    const entry = heatDistance(claw.angle);
+    const entry = heatDistance(angle);
     let hit = entry >= from && entry <= to ? { distance: entry, hazard:'lava' } : null;
     const ice = encounter.zone;
     if (ice?.kind === 'ice' && ice.active) {
-      const tip = point(from);
+      const tip = clawMotion.point(pivot, angle, from);
       const inside = tip.y >= ice.top && tip.y <= ice.bottom &&
         tip.x >= ice.left * fieldScaleX && tip.x <= ice.right * fieldScaleX;
-      const distance = inside ? from : hazards.contact(ice, pivot, claw.angle, fieldScaleX);
+      const distance = inside ? from : hazards.contact(ice, pivot, angle, fieldScaleX);
       if (distance >= from && distance <= to && (!hit || distance < hit.distance)) {
         hit = {distance, hazard:'ice'};
       }
     }
     if (encounter.steam === 'burst') {
       const steam = stage().steam;
-      let entry = hazards.contact(steam, pivot, claw.angle, fieldScaleX);
+      let entry = hazards.contact(steam, pivot, angle, fieldScaleX);
       if (entry < from) {
-        const tip = point(from);
+        const tip = clawMotion.point(pivot, angle, from);
         if (tip.y >= steam.top && tip.y <= steam.bottom &&
           Math.abs(tip.x / fieldScaleX - steam.x) <= steam.width) entry = from;
       }
@@ -990,7 +991,7 @@
         hit = { distance:entry, hazard:'steam' };
       }
     }
-    const obstacle = hazards.obstacleHit?.(encounter.extra,pivot,claw.angle,fieldScaleX,from,to);
+    const obstacle = hazards.obstacleHit?.(encounter.extra,pivot,angle,fieldScaleX,from,to);
     if (obstacle && (!hit || obstacle.distance < hit.distance)) hit=obstacle;
     for (const item of objects.values()) {
       if (!canCatch(item)) continue;
@@ -1251,6 +1252,7 @@
       claw.angle = Math.sin(claw.phase) * maxAngle;
       checkMark();
     }
+    if (minePilot.enabled) pilotCast(delta);
     let availableTime = delta;
     if (claw.mode === 'cast') {
       const tip = point(claw.length);
@@ -1696,6 +1698,107 @@
   for (const dialog of document.querySelectorAll('dialog')) {
     trackDialogs.observe(dialog, { attributeFilter: ['open'] });
   }
+
+  // The policy selects an aiming strategy for a whole cast. Recheck the path
+  // on each frame so a moving obstacle never counts as a guaranteed catch.
+  let plan = null, nudgeWait = 0;
+  const minePilot = arcadePilot('geographygoldminer', enabled => {
+    plan = null;
+    nudgeWait = 0;
+    if (enabled && scene === 'home' && !document.querySelector('dialog[open]')) enter();
+  });
+
+  function mineState() {
+    const tight = (run.quota - run.haul) / Math.max(1,freeSlots()) >= 34;
+    return run.stage * 4 + Number(tight) * 2 + Number(run.haul >= .55 * run.quota);
+  }
+
+  function preview(angle) {
+    const limit = clawMotion.limit(pivot, angle, fieldWidth, fieldHeight);
+    return collision(idleLength, limit, true, angle);
+  }
+
+  function choosePlan(action) {
+    let best = null;
+    for (const item of objects.values()) {
+      if (!canCatch(item)) continue;
+      const spot = markPosition(item);
+      const dx = spot.x-pivot.x, dy = spot.y-pivot.y;
+      const center = Math.atan2(dx,dy);
+      const span = Math.asin(Math.min(1,item.radius / Math.hypot(dx,dy)));
+      for (const offset of [0,-.65,.65,-.9,.9]) {
+        const angle = center + offset*span;
+        if (Math.abs(angle) > maxAngle) continue;
+        const hit = preview(angle);
+        if (hit?.item !== item) continue;
+        const distance = Math.max(0,hit.distance-idleLength);
+        const cost = .32 + Math.abs(angle-claw.angle)*.42 + distance/castSpeed + distance/(855*item.speed);
+        const value = haulValue(item);
+        const novel = item.specimen.family==='Mineral' && !run.markedMinerals.includes(item.type) && run.markedMinerals.length<3;
+        // High value, rate, mineral collection, or short safe paths.
+        const utility = [value-cost*2, value/cost, value+(novel?26:0)-5*cost,
+          value-12*cost-(carriers.has(item.id)?15:0)][action];
+        const score = utility - Math.abs(offset)*4 - (value===0 ? 500 : 0);
+        if (!best || score > best.score) best = {item,angle,score,age:0};
+        break;
+      }
+    }
+    return best;
+  }
+
+  function pilotCast(delta, action) {
+    if (!canAim() || targetMet()) return;
+    if (!plan || plan.age > .78 || !objects.has(plan.item.id)) {
+      if (action === undefined) {
+        const row = mineQ[mineState()];
+        action = row.indexOf(Math.max(...row));
+      }
+      plan = choosePlan(action);
+      if (!plan) return;
+      scan(plan.item,false);
+    }
+    if (carriers.has(plan.item.id)) {
+      const spot = markPosition(plan.item);
+      plan.angle = Math.atan2(spot.x-pivot.x,spot.y-pivot.y);
+    }
+    plan.age += delta;
+    nudgeWait = Math.max(-.05,nudgeWait-delta);
+    // A nudge moves exactly 0.09 rad. Check between taps so a thin seam
+    // cannot be skipped when a slow frame includes more than one input.
+    while (nudgeWait <= 0 && Math.abs(plan.angle-claw.angle) > .045) {
+      if (preview(claw.angle)?.item === plan.item) break;
+      nudge(Math.sign(plan.angle-claw.angle),false);
+      nudgeWait += .014;
+    }
+    if (preview(claw.angle)?.item === plan.item) {
+      cast();
+      plan = null;
+    }
+  }
+
+  function pilotMenu() {
+    if (!minePilot.enabled || document.hidden) return;
+    if (quiz.isOpen()) return quiz.pilotStep();
+    if (element('tutorial').open) {
+      if (!element('tutorial-next').disabled) element('tutorial-next').click();
+      else if (!element('tutorial').querySelector('[data-tutorial-step="haul"]').hidden) {
+        const target = document.querySelector('[data-tutorial-find]:not([hidden]):enabled');
+        if (target) { target.click(); element('tutorial-drop').click(); }
+      } else if (!element('tutorial-build').disabled) element('tutorial-build').click();
+      else if (!element('tutorial-quiz').disabled) element('tutorial-quiz').click();
+      return;
+    }
+    if (document.querySelector('dialog[open]')) return;
+    if (scene==='mine') {
+      if (shiftOver()) roundAction();
+      else if (targetMet() && canAim()) next();
+    } else if (scene==='shop') {
+      descend();
+    } else if (scene==='finish' && !run.bonusRoute && progress.cleared(graduation)) {
+      enterExpert();
+    } else minePilot.stop();
+  }
+  setInterval(pilotMenu,750);
 
   showHome();
   soundLabel();

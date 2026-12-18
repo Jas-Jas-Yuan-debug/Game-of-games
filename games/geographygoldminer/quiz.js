@@ -136,5 +136,12 @@
     dismiss?.();
   });
 
-  window.fieldQuiz = { open, isOpen: () => dialog.open };
+  // Menus follow the same answer and continue handlers used by the player.
+  function pilotStep() {
+    if (!attempt || !dialog.open || attempt.notes) return;
+    if (attempt.correct) next.click();
+    else choices.children[current().answer]?.click();
+  }
+
+  window.fieldQuiz = { open, pilotStep, isOpen: () => dialog.open };
 })();

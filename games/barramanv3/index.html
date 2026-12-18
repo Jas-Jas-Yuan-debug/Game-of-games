@@ -5757,6 +5757,7 @@ function start() {
   shieldDone = false;
   quizMisses = 0;
   shake = impact = 0;
+  tacticLeft = 0;
   setMode('fight');
   Soundtrack.startBattle(design.id);
   overlay.hidden = true;
@@ -6082,7 +6083,13 @@ function updateFight(dt) {
   p.aim=Math.max(0,(p.aim||0)-dt);
   const dashFinished = advanceDash(p,dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
-  const input = (keys.KeyD || stick.right ? 1 : 0) - (keys.KeyA || stick.left ? 1 : 0);
+  const auto = battlePilot.enabled ? battleControl(dt) : null;
+  if (auto) {
+    if (auto.jump) jumpBuffer = jumpGrace;
+    dashRequested = auto.dodge;
+    skillRequested = auto.skill;
+  }
+  const input = auto ? auto.move : (keys.KeyD || stick.right ? 1 : 0) - (keys.KeyA || stick.left ? 1 : 0);
   if (input && p.dash <= dashEnd) p.dir = input;
   if (skillRequested) useSkill();
   skillRequested = false;
@@ -6111,7 +6118,7 @@ function updateFight(dt) {
   }
   addAuroraTrail(p,p.x - oldX);
   if (p.dash > dashEnd && p.x !== oldX) leaveDashTrail();
-  if ((fireRequested || keys.KeyJ || activePointers.get($('fire')).size > 0) && p.cool <= 0) {
+  if ((auto ? auto.fire : fireRequested || keys.KeyJ || activePointers.get($('fire')).size > 0) && p.cool <= 0) {
     fireBlaster(p);
     if(bosses[selected].ultimate)Goldminer.noteShot(shots.at(-1));
   }
@@ -6405,6 +6412,7 @@ function frame(timestamp) {
   sampleBudget(timestamp-lastFrame,active);
   const dt = lastFrame ? Math.min((timestamp-lastFrame)/1000,1/30) : 0;
   lastFrame = timestamp;
+  if (battlePilot.enabled) battleMenu(dt);
   const dialog = modals.find(el => el.open);
   // A zero-time first frame must not consume a jump before physics advances.
   if (mode === 'fight' && !dialog && dt > 0) updateFight(dt);
@@ -6803,6 +6811,9 @@ requestAnimationFrame(frame);
 </script>
 <script src="presentation.js"></script>
 <script src="controls.js"></script>
+<script src="../autopilot.js"></script>
+<script src="policy.js"></script>
+<script src="pilot.js"></script>
 </body>
 </html>
 

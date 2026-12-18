@@ -16731,7 +16731,7 @@ function installPilot() {
   let active;
   const pilotButton = document.getElementById('pilot');
   window.addEventListener('message', event => {
-    if (event.source !== game.firstElementChild?.contentWindow ||
+    if (event.origin !== location.origin || event.source !== game.firstElementChild?.contentWindow ||
         event.data?.type !== 'arcade-pilot-state' || event.data.game !== active) return;
     const on = event.data.state === 'on';
     pilotButton.disabled = false;
@@ -16743,7 +16743,7 @@ function installPilot() {
     const frame = game.firstElementChild;
     if (!frame) return;
     frame.focus();
-    frame.contentWindow.postMessage({type:'arcade-pilot-toggle'}, '*');
+    frame.contentWindow.postMessage({type:'arcade-pilot-toggle'}, location.protocol === 'file:' ? '*' : location.origin);
   });
 
   function embedded(id) {
@@ -16802,7 +16802,7 @@ function installPilot() {
     for (const selector of selectors) {
       selector.setAttribute('aria-pressed', String(selector === button));
     }
-    pilotButton.hidden = Boolean(src);
+    pilotButton.hidden = Boolean(src) && !['barramanv3','geographygoldminer'].includes(name);
     pilotButton.disabled = true;
     pilotButton.textContent = 'Start autopilot';
     pilotButton.setAttribute('aria-pressed','false');
