@@ -3651,14 +3651,14 @@ function installPilot() {
     const status = window[apiName]?.status();
     const state = status?.lastError ? 'error' : status?.enabled ? 'on' : 'off';
     if (force || lastState !== state) {
-      parent.postMessage({type:'arcade-pilot-state',state,game:gameName}, '*');
+      parent.postMessage({type:'arcade-pilot-state',state,game:gameName}, window.origin === 'null' ? '*' : window.origin);
       const changed = lastState !== state;
       lastState = state;
       if (changed) trackFrames(state === 'on');
     }
   }
   window.addEventListener('message', event => {
-    if (event.source !== parent || event.data?.type !== 'arcade-pilot-toggle') return;
+    if (event.source !== parent || event.origin !== window.origin || event.data?.type !== 'arcade-pilot-toggle') return;
     try {
       const api=window[apiName];
       if(!api) installPilot();
@@ -3667,7 +3667,7 @@ function installPilot() {
       publish(true);
     } catch(error) {
       console.error(error);
-      parent.postMessage({type:'arcade-pilot-state',state:'error',game:gameName}, '*');
+      parent.postMessage({type:'arcade-pilot-state',state:'error',game:gameName}, window.origin === 'null' ? '*' : window.origin);
     }
   });
   setInterval(()=>{if(window[apiName]) { publish(); if(!monitor) checkFrames(); }}, 350);
@@ -5807,14 +5807,14 @@ const PLAN_LIBRARY={"version":1,"source":"unchanged4.0 C controller, fresh nativ
     const status = window[apiName]?.status();
     const state = status?.lastError ? 'error' : status?.enabled ? 'on' : 'off';
     if (force || lastState !== state) {
-      parent.postMessage({type:'arcade-pilot-state',state,game:gameName}, '*');
+      parent.postMessage({type:'arcade-pilot-state',state,game:gameName}, window.origin === 'null' ? '*' : window.origin);
       const changed = lastState !== state;
       lastState = state;
       if (changed) trackFrames(state === 'on');
     }
   }
   window.addEventListener('message', event => {
-    if (event.source !== parent || event.data?.type !== 'arcade-pilot-toggle') return;
+    if (event.source !== parent || event.origin !== window.origin || event.data?.type !== 'arcade-pilot-toggle') return;
     try {
       const api=window[apiName];
       if(!api) installPilot();
@@ -5823,7 +5823,7 @@ const PLAN_LIBRARY={"version":1,"source":"unchanged4.0 C controller, fresh nativ
       publish(true);
     } catch(error) {
       console.error(error);
-      parent.postMessage({type:'arcade-pilot-state',state:'error',game:gameName}, '*');
+      parent.postMessage({type:'arcade-pilot-state',state:'error',game:gameName}, window.origin === 'null' ? '*' : window.origin);
     }
   });
   setInterval(()=>{if(window[apiName]) { publish(); if(!monitor) checkFrames(); }}, 350);
@@ -16603,14 +16603,14 @@ function installPilot() {
     const status = window[apiName]?.status();
     const state = status?.lastError ? 'error' : status?.enabled ? 'on' : 'off';
     if (force || lastState !== state) {
-      parent.postMessage({type:'arcade-pilot-state',state,game:gameName}, '*');
+      parent.postMessage({type:'arcade-pilot-state',state,game:gameName}, window.origin === 'null' ? '*' : window.origin);
       const changed = lastState !== state;
       lastState = state;
       if (changed) trackFrames(state === 'on');
     }
   }
   window.addEventListener('message', event => {
-    if (event.source !== parent || event.data?.type !== 'arcade-pilot-toggle') return;
+    if (event.source !== parent || event.origin !== window.origin || event.data?.type !== 'arcade-pilot-toggle') return;
     try {
       const api=window[apiName];
       if(!api) installPilot();
@@ -16619,7 +16619,7 @@ function installPilot() {
       publish(true);
     } catch(error) {
       console.error(error);
-      parent.postMessage({type:'arcade-pilot-state',state:'error',game:gameName}, '*');
+      parent.postMessage({type:'arcade-pilot-state',state:'error',game:gameName}, window.origin === 'null' ? '*' : window.origin);
     }
   });
   setInterval(()=>{if(window[apiName]) { publish(); if(!monitor) checkFrames(); }}, 350);
@@ -16731,7 +16731,7 @@ function installPilot() {
   let active;
   const pilotButton = document.getElementById('pilot');
   window.addEventListener('message', event => {
-    if (event.origin !== location.origin || event.source !== game.firstElementChild?.contentWindow ||
+    if (event.origin !== window.origin || event.source !== game.firstElementChild?.contentWindow ||
         event.data?.type !== 'arcade-pilot-state' || event.data.game !== active) return;
     const on = event.data.state === 'on';
     pilotButton.disabled = false;

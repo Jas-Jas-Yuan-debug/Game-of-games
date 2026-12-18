@@ -17,7 +17,7 @@ function arcadePilot(game, change) {
     }
   }
   addEventListener('message', event => {
-    if (parent === window || event.source !== parent || event.origin !== location.origin) return;
+    if (parent === window || event.source !== parent || event.origin !== window.origin) return;
     if (event.data?.type === 'arcade-pilot-toggle') set(!enabled);
   });
   report('off');

@@ -1702,7 +1702,7 @@
   // The policy selects an aiming strategy for a whole cast. Recheck the path
   // on each frame so a moving obstacle never counts as a guaranteed catch.
   let plan = null, nudgeWait = 0;
-  const minePilot = arcadePilot('geographygoldminer', enabled => {
+  const minePilot = typeof mineQ === 'undefined' || !window.arcadePilot ? {enabled:false} : arcadePilot('geographygoldminer', enabled => {
     plan = null;
     nudgeWait = 0;
     if (enabled && scene === 'home' && !document.querySelector('dialog[open]')) enter();

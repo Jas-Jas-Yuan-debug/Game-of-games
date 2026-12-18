@@ -1,6 +1,6 @@
 'use strict';
-let tacticLeft = 0, tactic = 0, menuDelay = 0;
-const battlePilot = arcadePilot('barramanv3', enabled => {
+let tactic = 0, menuDelay = 0;
+battlePilot = arcadePilot('barramanv3', enabled => {
   tacticLeft = menuDelay = 0;
   clearControls();
   if (!enabled) return;
@@ -88,8 +88,8 @@ function battleControl(dt) {
   const facing = target.x < player.x ? -1 : 1;
   const gap = Math.abs(target.x-player.x);
   let move = player.dir === facing ? 0 : facing;
-  if (tactic >> 1 === 1 && gap > 150) move = facing;
-  if (tactic >> 1 === 2 && gap < 370 && player.cool > .05) move = -facing;
+  if ((tactic >> 1) === 1 && gap > 150) move = facing;
+  if ((tactic >> 1) === 2 && gap < 370 && player.cool > .05) move = -facing;
   let jump = Boolean(tactic & 1), dodge = false;
   // Short-range collision guard runs every tick between learned decisions.
   const danger = pilotThreat(player,.06) || pilotThreat(player,.17);

@@ -5369,6 +5369,8 @@ function save() {
 
 let selected = 0;
 let mode = 'title';
+// Play manually while optional autopilot scripts are still loading.
+let battlePilot = {enabled:false}, tacticLeft = 0;
 let battleDifficulty = 'rookie';
 let pausedMode = 'fight';
 let player, boss;
