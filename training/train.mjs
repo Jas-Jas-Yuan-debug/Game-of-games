@@ -1,25 +1,21 @@
 // Run with Node and Playwright. All simulation and test state lives in a disposable browser.
 import {chromium} from 'playwright';
-import {readFile,writeFile} from 'node:fs/promises';
+import {rename,writeFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {preload,handleRequest} from './resources.mjs';
 const name=process.argv[2], evaluateOnly=process.argv.includes('--evaluate');
 if (!['barramanv3','geographygoldminer'].includes(name)) throw Error('Specify a game folder');
 const battle=name==='barramanv3';
 const root=new URL('../games/',import.meta.url);
 const agent=battle?'battleQ':'mineQ';
 const dir=new URL(name+'/',root);
+const responses=await preload(name);
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 try {
-  const page=await browser.newPage();
+  const context=await browser.newContext({serviceWorkers:'block'});
+  await context.route('**/*',route=>handleRequest(responses,route));
+  const page=await context.newPage();
   page.on('pageerror',e=>console.error(e.message.slice(0,160)));
-  const env=await readFile(new URL(name+'.js',import.meta.url),'utf8');
-  await page.route('**/*',async route=>{
-    const path=new URL(route.request().url()).pathname.slice(1);
-    if (!/^[\w/-]+\.(js|html|css)$/.test(path)) return route.abort();
-    let body=await readFile(new URL(path,root),'utf8');
-    if (path===name+'/pilot.js' && battle) body+='\n'+env;
-    if (path===name+'/game.js' && !battle) body=body.replace(/\}\)\(\);\s*$/,()=>env+'\n})();');
-    await route.fulfill({body,contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':'text/html'});
-  });
   await page.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;
     let seed=192753;
@@ -45,7 +41,15 @@ try {
       if(first%(count*20)===0) console.log(name,first,steps,result.wins);
     }
     const table=await page.evaluate(()=>window.getModel().map(row=>row.map(v=>+v.toFixed(4))));
-    await writeFile(policy,'// Learned by training/train.mjs. One row per state.\nconst '+agent+' = [\n'+table.map(r=>'  '+JSON.stringify(r)).join(',\n')+'\n];\n');
+    if (table.length!==count*(battle?12:4) ||
+        table.some(row=>row.length!==(battle?6:4) || !row.every(Number.isFinite))) {
+      throw Error('Invalid policy dimensions or values');
+    }
+    const body='// Learned by training/train.mjs. One row per state.\nconst '+agent+' = [\n'+table.map(r=>'  '+JSON.stringify(r)).join(',\n')+'\n];\n';
+    const temporary=new URL('policy-'+randomUUID()+'.tmp',dir);
+    await writeFile(temporary,body,{flag:'wx'});
+    await rename(temporary,policy);
+    responses.get('http://localhost/'+name+'/policy.js').body=body;
     console.log('Trained',total,'episodes',steps,'updates');
     await page.reload();
   }

@@ -44,3 +44,5 @@ Add `--evaluate` to evaluate the installed policy without writing files. The tra
 With the local launcher running, use `node training/check.mjs` to test both full campaigns, including taking control and switching games. It uses a separate browser profile and advances the game clock for testing.
 
 The combat agent trained for 2,200 fights with rewards for damage and victories and penalties for lost health, captures, elapsed time and defeats. Mining used 960 shifts with rewards for haul, mineral variety and meeting quota, and penalties for elapsed time and missed quotas. Each validation run tests ten episodes per boss or mine. Positive combat scores show health remaining and positive mining scores show seconds used. Losses show remaining boss health or partial haul as negative numbers.
+
+Training preloads an explicit list of local scripts and styles for the selected game. The browser can only request entries from this in-memory list. Run `node --test training/resources.test.mjs` to check resource isolation. Update `training/resources.mjs` if you add game dependencies.
