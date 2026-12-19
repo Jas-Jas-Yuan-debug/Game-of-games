@@ -28,7 +28,7 @@ class GameFiles(SimpleHTTPRequestHandler):
         except (OSError, ValueError, RuntimeError):
             self.send_error(404)
             return
-        if (str(relative) not in {'index.html', 'README.md'} and
+        if (str(relative) not in {'index.html', 'README.md', 'sw.js', 'asset-versions.js'} and
                 (relative.parts[:1] != ('games',) or any(part.startswith('.') for part in relative.parts))):
             self.send_error(404)
             return

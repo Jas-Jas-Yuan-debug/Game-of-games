@@ -37,7 +37,7 @@
           <button data-torch="flicker"><strong>Variable beam</strong><small>25–175 lm · 25–175 cd</small><kbd>3</kbd></button>
           <div id="torch-output"></div>
         </div>
-        <button id="light-mode" type="button" aria-pressed="false" title="Toggle midday sunshine" disabled>☀ Daylight</button>
+        <button id="light-mode" type="button" aria-pressed="false" title="Toggle midday sunshine" aria-label="Daylight" disabled>☀<span>Daylight</span></button>
         <button id="graphics-open" aria-label="Graphics settings" title="Graphics settings" aria-haspopup="dialog" aria-controls="graphics"><i class="graphics-icon" aria-hidden="true"></i><span>Graphics</span></button>
         <button id="guide" aria-label="Open field guide"><i class="book" aria-hidden="true"></i><span>Field guide</span></button><button id="fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen"><i class="expand" aria-hidden="true"></i></button></div>
     </header>
@@ -60,8 +60,12 @@
     </section>
     <footer>
       <div class="location">
-        <span class="eyebrow">Viewpoint</span><button id="location" aria-expanded="false" aria-controls="places"><span id="place-name">The castle</span><span class="chevron"></span></button>
-        <div id="places" hidden><label class="station-picker">Railway station<select id="viewpoint-station"><option value="">Choose a platform…</option></select></label><div class="menu-head">Choose a viewpoint</div><div id="place-options"></div></div>
+        <span class="eyebrow">Destination</span><button id="location" title="Choose a destination" aria-expanded="false" aria-controls="places"><span id="place-name">The castle</span><span class="chevron"></span></button>
+        <div class="travel">
+          <button type="button" id="place-go" title="Travel there now">Go to</button>
+          <button type="button" id="place-navigate" title="Follow walking directions">Navigate</button>
+        </div>
+        <div id="places" hidden><label class="station-picker">Railway station<select id="viewpoint-station"><option value="">Choose a platform…</option></select></label><div class="menu-head">Choose a destination</div><div id="place-options"></div></div>
       </div>
       <div class="movement"><div id="interaction" hidden><span id="interaction-status"></span><button type="button" id="interact"><kbd>E</kbd><span id="interact-label"></span></button></div>
         <nav aria-label="Movement mode"><button data-mode="orbit" aria-pressed="true"><i class="orbit" aria-hidden="true"></i>Orbit</button><button data-mode="walk" aria-pressed="false"><i id="surface-icon" class="footsteps" aria-hidden="true"></i><span id="surface-label">Walk</span></button><button data-mode="fly" aria-pressed="false"><i class="flight" aria-hidden="true">➤</i>Fly</button></nav>
@@ -121,14 +125,14 @@
         <p id="visit-route-note" role="status"></p>
       </section>
       <div class="guide-row"><h3>Orbit</h3><p>Drag to circle a viewpoint. Scroll or pinch to zoom. Right-drag to pan.</p></div>
-      <div class="guide-row"><h3>Walk</h3><p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move at 4 m/s. Hold <kbd>Shift</kbd> to run at 8 m/s, or <kbd>Option / Alt</kbd> to sprint at 14 m/s. You tuck automatically at tight openings. Hold <kbd>X</kbd> to crouch early, or press <kbd>Space</kbd> to jump a sill.</p></div>
+      <div class="guide-row"><h3>Walk</h3><p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move at 4 m/s. Hold <kbd>Shift</kbd> to run at 8 m/s, or hold <kbd>R</kbd> or <kbd>Option / Alt</kbd> to sprint at 14 m/s. On a Mac, <kbd>⌘</kbd> + <kbd>W</kbd> closes your tab. You tuck automatically at tight openings. Hold <kbd>X</kbd> to crouch early, or press <kbd>Space</kbd> to jump a sill.</p></div>
       <div class="guide-row"><h3>Swim</h3><p>Deep water switches you to swimming. WASD moves at 2 m/s and Shift at 6 m/s. Swim up a gentle bank to walk, or press <kbd>E</kbd> for <span lang="zh-CN">上岸</span> to return to a safe bank or jetty.</p></div>
       <div class="guide-row"><h3>Railway</h3><p>Follow the guideposts every 10 m along the paths. Underground entrances are at most 50 m apart. Every station has four direct departures. Crimson and Amber call at the adjacent stations in opposite directions. Jade and Sapphire each pass one station before stopping. Choose a platform under Viewpoint, use the map, or enter on foot. Select your line and press <kbd>E</kbd> to go to its platform, board, or request the next stop. Change lines after alighting. Castle and Pitch Halts also have a surface shuttle.</p></div>
       <div class="guide-row"><h3>Classes</h3><p>Enter Charms or Potions from the Great Hall courtyard, or Herbology from the greenhouses. Walk through a marked doorway, or press <kbd>E</kbd> at its entrance. The map can take you straight into class. Take a seat, watch the demonstration, answer the teacher and practise at a classmate’s table. Slide the control to perform each movement. Choose Listen for spoken lessons.</p></div>
       <div class="guide-row"><h3>Spellbook</h3><p>Finishing a partner exercise adds its spell or field skill to this browser’s spellbook. Press <kbd>B</kbd> to select it. Outside the classroom, aim in first person and press <kbd>C</kbd> to cast. The Levitation Charm can lift a tossed Quaffle.</p></div>
       <div class="guide-row"><h3>Light</h3><p>Shenzhen’s sun follows local time (UTC+8). Select Daylight on the toolbar for midday sunshine at any hour. <kbd>T</kbd> toggles your torch in first person. Keys <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> select wide, spot and variable beams. In Fly, <kbd>L</kbd> toggles the independent 1,000 lm, 2,000 cd searchlight.</p><span id="sky-detail"></span></div>
       <div class="guide-row"><h3>Fly</h3><p>Fly through walls, roofs, water and ground. Use WASD at 50 m/s, or hold Shift for 100 m/s. <kbd>E</kbd> rises and <kbd>Q</kbd> descends. Switch to Walk to land.</p></div>
-      <div class="guide-row"><h3>Explore</h3><p>Click the scene for mouse look. <kbd>Esc</kbd> releases the pointer. <kbd>V</kbd> switches between Walk and Fly. <kbd>F</kbd> tosses a Quaffle on the grounds, in class, or while swimming. Choose a viewpoint to travel across the grounds. In Walk, choose a map destination and select Guide me from here. In Orbit, Walk from gate starts at the main entrance. Follow the direction arrow and the highlighted footpath.</p></div>
+      <div class="guide-row"><h3>Explore</h3><p>Click the scene for mouse look. <kbd>Esc</kbd> releases the pointer. <kbd>V</kbd> switches between Walk and Fly. <kbd>F</kbd> tosses a Quaffle on the grounds, in class, or while swimming. Choose a destination to travel across the grounds. In Walk, choose a map destination and select Guide me from here. In Orbit, Walk from gate starts at the main entrance. Follow the direction arrow and the highlighted footpath.</p></div>
       <details><summary>About this model</summary><p>A film-inspired exterior reconstruction at an estimated architectural scale. The castle adapts Sebastian’s printable model, based on leoworm’s Hogwarts geometry with repairs by zzzy. The grounds extend the castle with reconstructed scenery. The Blender scene includes an active Quaffle and static collision surfaces.</p><p><a href="./credits.txt" target="_blank" rel="noopener">Model and texture credits ↗</a></p></details>
     </dialog>
     <dialog id="map-dialog" aria-labelledby="map-title">

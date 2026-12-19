@@ -4,9 +4,9 @@ Open the sidebar to switch games. Use the full-screen button to give the current
 
 ## Play locally
 
-Keep `index.html` and the `games` folder together. On a Mac with Python 3, double-click **Start Games.command**, then open [Game of Games](http://127.0.0.1:8765/). Keep the terminal window open while playing. Press Control-C to stop the server.
+Keep `index.html`, `sw.js`, `asset-versions.js` and the `games` folder together. On a Mac with Python 3, double-click **Start Games.command**, then open [Game of Games](http://127.0.0.1:8765/). Keep the terminal window open while playing. Press Control-C to stop the server.
 
-On other systems, copy `index.html` and `games/` into a clean folder. Run this command there and use the same link. The Python server serves the whole folder, so keep private files and Git metadata outside it.
+On other systems, copy these four items into a clean folder. Run this command there and use the same link. The Python server serves the whole folder, so keep private files and Git metadata outside it.
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1
@@ -18,10 +18,20 @@ Blackline and Hogwarts need HTTP and WebGL 2. A static HTTP or HTTPS host can se
 
 - Cosmic Barracuda, Barra-Man V2, and Beyond the Duat retain the original launcher autopilot.
 - [Barra-Man V3](https://barramanv3.netlify.app/) and [Geography Gold Mine](https://geographygoldminer.netlify.app/) include the Christmas editions and their game files, downloaded December 18, 2026. The Netlify hosting toolbar is omitted.
-- Blackline uses the December 18 desktop web build.
-- The December 18 Hogwarts Web Edition opens in Classic. Choose **Graphics → Switch to Godot** for the other renderer. Classic contacts Open-Meteo at startup and every 12 minutes for weather at fixed Shenzhen coordinates. It uses simulated conditions if the service is unavailable. See the [model and software credits](games/hogwarts/credits.txt).
+- Blackline uses the December 19 desktop web build.
+- The December 19 Hogwarts Web Edition opens in Classic. Choose **Graphics → Switch to Godot** for the other renderer. Classic contacts Open-Meteo at startup and every 12 minutes for weather at fixed Shenzhen coordinates. It uses simulated conditions if the service is unavailable. See the [model and software credits](games/hogwarts/credits.txt).
 
-Blackline and Hogwarts share the identical Godot WebAssembly engine in `games/engine`. The four added games load only when selected.
+Blackline and Hogwarts share the identical Godot WebAssembly engine in `games/engine`. The launcher opens only the selected game. It defaults to Cosmic Barracuda. Barra-Man V2 loads its challenge music on request and Beyond the Duat loads individual tracks as needed.
+
+## Downloads and caching
+
+Hogwarts Classic loads the main castle and outdoor map first. Greenhouse plants load on approach, classroom interiors load when needed and the Quaffle loads on the first throw. Switching to Godot downloads the full Godot game pack.
+
+On HTTPS and localhost, a service worker caches requested static media, models and engine files for up to 30 days per version. It does not preload games. Browsers may evict files earlier. If cache storage is unavailable, the launcher still works over the network.
+
+When importing a fresh compatible Hogwarts export, preserve the lazy loading code in `app.js` and `school.js`. Run `python3 tools/partition_school.py` once on the original unpartitioned packs and matching model manifest. After changing game assets, run `python3 tools/cache_manifest.py` and commit the updated `asset-versions.js`. Use `python3 tools/cache_manifest.py --check` to verify the inventory.
+
+With the local launcher running and the browser tools below installed, run `node training/bandwidth.mjs` for download isolation, audio replay and cache expiration. Run `node training/regions.mjs` to test Hogwarts area loading and a repeat visit.
 
 ## Autopilot
 

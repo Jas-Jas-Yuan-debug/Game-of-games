@@ -135,9 +135,48 @@ export class Graphics {
     const p=this.profile;
     return Math.min(p.scale*dpr,p.maxRatio,Math.sqrt(p.pixels/(width*height)),this.maxWidth/width,this.maxHeight/height);
   }
+  textureLevel(){
+    // Keep sampler settings stable as Auto changes the render resolution.
+    // A needsUpdate on every map re-uploads the entire castle mid-walk.
+    const preset=this.selection==='auto'?PRESETS[this.hardwarePreset()]:this.profile;
+    return Math.min(preset.aniso,this.renderer.capabilities.getMaxAnisotropy());
+  }
+  async registerResident(root,camera,scene){
+    // Sharing a model also shares its texture promises. A single queue keeps
+    // five newly visible residents from uploading all their maps at once.
+    this.register(root);
+    this.residentMaps??=new WeakMap();
+    this.uploads??=[];
+    const tasks=new Set();
+    if(this.renderer.compileAsync)tasks.add(this.renderer.compileAsync(root,camera,scene));
+    root.traverse(o=>{
+      if(!o.material)return;
+      for(const material of [].concat(o.material)){
+        for(const key of maps){
+          const texture=material[key];
+          if(!texture)continue;
+          if(!this.residentMaps.has(texture)){
+            this.residentMaps.set(texture,new Promise(resolve=>{
+              this.uploads.push({texture,resolve});
+              if(this.uploads.length===1)requestAnimationFrame(()=>this.uploadResidents());
+            }));
+          }
+          tasks.add(this.residentMaps.get(texture));
+        }
+      }
+    });
+    await Promise.all(tasks);
+  }
+  uploadResidents(){
+    const {texture,resolve}=this.uploads.shift();
+    try{this.renderer.initTexture(texture);}
+    catch(error){console.warn('Texture will be uploaded at draw time',error);}
+    resolve();
+    if(this.uploads.length)requestAnimationFrame(()=>this.uploadResidents());
+  }
   register(root){
     this.rays.register(root);
-    const level=Math.min(this.profile.aniso,this.renderer.capabilities.getMaxAnisotropy());
+    const level=this.textureLevel();
     root.traverse(obj=>{
       if(obj.userData.shoreDetail){this.shoreDetail.add(obj);obj.visible=this.key!=='low';}
       if(!obj.material)return;
@@ -197,7 +236,7 @@ export class Graphics {
   configure(){
     const p=this.profile,lim=Math.min(this.maxWidth,this.maxHeight);
     this.rays.configure(this.key);
-    const aniso=Math.min(p.aniso,this.renderer.capabilities.getMaxAnisotropy());
+    const aniso=this.textureLevel();
     for(const obj of this.shoreDetail)obj.visible=this.key!=='low';
     for(const texture of this.textures){
       if(texture.anisotropy!==aniso){texture.anisotropy=aniso;texture.needsUpdate=true;}

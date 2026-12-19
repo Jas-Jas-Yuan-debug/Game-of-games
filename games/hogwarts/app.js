@@ -1,3 +1,4 @@
+import { finishCourtyard } from './courtyard.js';
 import { THREE, OrbitControls, GLTFLoader, DRACOLoader, RAPIER, Water } from './vendor.js';
 import { VisibleGroup } from './visible-group.js';
 import { CastlePhysics, STEP, movementSpeed } from './physics.js';
@@ -37,10 +38,10 @@ const outside=new VisibleGroup();scene.add(outside);
 const movingShadows=new MovingShadows();
 let school, spellbook, footpaths, residents, duels, outsideSim, insideSim, campus;
 let stationTicket=0;
-const fog = new THREE.FogExp2(0xb9c6c2, .00105);
+const fog = new THREE.FogExp2(0x9cbad4, .00046);
 scene.fog = fog;
 const keys = new Set(), pressedByTouch = new Set();
-const sharedMovement = new Set(['KeyW','KeyA','KeyS','KeyD','AltLeft','AltRight','ShiftLeft','ShiftRight']);
+const sharedMovement = new Set(['KeyW','KeyA','KeyS','KeyD','KeyR','AltLeft','AltRight','ShiftLeft','ShiftRight']);
 const previousSwimEye = new THREE.Vector3();
 const direction = new THREE.Vector3(), lookRotation = new THREE.Euler(0, 0, 0, 'YXZ');
 const mouse = { x:0, y:0, active:false, moved:false };
@@ -53,6 +54,7 @@ const lastCoachRotation=new THREE.Quaternion(), turnOnTrack=new THREE.Quaternion
 const touchUI=matchMedia('(pointer:coarse)').matches;
 const modalOpen=()=>help.open||$('map-dialog').open||$('spellbook').open||$('graphics').open;
 let mode = 'orbit', place = 'castle', ready = false, jumpPending = false, toastTimer;
+let destination = place;
 let accumulator = 0, clock = 0, lastHud = 0;
 const vector = a => new THREE.Vector3(...a);
 const has = code => keys.has(code) || pressedByTouch.has(code);
@@ -68,7 +70,7 @@ function syncHud() {
   if(mode==='orbit')$('reading').textContent=cardinal+' · '+Math.round(heading)+'°';
   else if(mode==='ride')$('reading').textContent=Math.round(Math.abs((campus?.riding||railway).state.velocity)*3.6)+' km/h';
   else if(mode==='seat'||mode==='practice')$('reading').textContent=mode==='seat'?'Seated':'Practice';
-  else $('reading').textContent=(movementSpeed(mode,has('ShiftLeft')||has('ShiftRight'),has('AltLeft')||has('AltRight'))*(mode==='walk'?(duels?.factor??1):1)).toFixed(1)+' m/s';
+  else $('reading').textContent=(movementSpeed(mode,has('ShiftLeft')||has('ShiftRight'),has('KeyR')||has('AltLeft')||has('AltRight'))*(mode==='walk'?(duels?.factor??1):1)).toFixed(1)+' m/s';
   if(railway)updateInteraction();
   spellbook?.present();
   if(lighting){
@@ -86,6 +88,7 @@ function syncHud() {
     }
   }
   footpaths?.update(camera.position,Math.atan2(direction.x,-direction.z),mode,campus?.active||school?.room);
+  syncTravel();
   groundsMap?.update(campus?.active?vector(campus.station.surfaceGround):school?.room?vector(school.rooms[school.room].entry):mode==='orbit'?orbit.target:camera.position,Math.atan2(direction.x,-direction.z),campus?.active?'metro':school?.room?'classroom':mode);
 
 }
@@ -108,7 +111,7 @@ function input() {
   const state = {
     forward:down('KeyW')-down('KeyS'), strafe:down('KeyD')-down('KeyA'),
     rise:Number(has('KeyE')||has('Space'))-Number(has('KeyQ')||has('ControlLeft')),
-    fast:has('ShiftLeft')||has('ShiftRight'), sprint:has('AltLeft')||has('AltRight'), pace:mode==='walk'?(duels?.factor??1):1, jump:jumpPending&&!(duels?.frozen>0),crouch:has('KeyX')||has('ControlLeft')||has('ControlRight')
+    fast:has('ShiftLeft')||has('ShiftRight'), sprint:has('KeyR')||has('AltLeft')||has('AltRight'), pace:mode==='walk'?(duels?.factor??1):1, jump:jumpPending&&!(duels?.frozen>0),crouch:has('KeyX')||has('ControlLeft')||has('ControlRight')
   };
   jumpPending = false;
   return state;
@@ -158,7 +161,7 @@ function presentMode(next){
   document.querySelector('[data-key=KeyQ]').hidden=mode!=='fly';
   document.querySelector('[data-key=Space]').hidden=!moveTouch||mode==='swim';
   const hints={orbit:touchUI?'Drag to orbit · Pinch to zoom':'Drag to orbit · Scroll to zoom',
-    walk:'WASD move · Shift run · Alt / ⌥ sprint · Space jump · F throw',swim:'WASD swim · Shift fast · F throw · E 上岸',
+    walk:'WASD move · Shift run · R or ⌥ sprint · Space jump · F throw',swim:'WASD swim · Shift fast · F throw · E 上岸',
     fly:'WASD fly through walls · Shift boost · Q / E descend / rise · F throw',ride:'Look around · M map · E alight at a station',seat:'Drag to look · F throw · Esc releases pointer',practice:'Follow the movement · F throw'};
   $('hint').textContent=touchUI && mode!=='orbit' ? (mode==='ride'?'Drag to look around':'Drag to look · Arrows to move') : hints[mode];
   if(orbitChanged)updateProjection();
@@ -189,13 +192,25 @@ function switchMode(next,capture=false){
     next=simulation.landFromFlight(fallback);camera.position.copy(simulation.readEye());
   }else simulation.setLocomotion(next);
   presentMode(next);
-  if(next==='orbit'){release();relocate();}
+  if(next==='orbit'){footpaths?.clear();release();relocate();}
   else if(previous==='orbit'&&next==='walk'){if(place==='castle')setPlace('mainGate');relocate();}
   else if(next==='fly')simulation.placeEye(camera.position);
   canvas.focus({preventScroll:true});if(capture&&next!=='orbit')tryLock();
 }
+function syncTravel(){
+  const stop=footpaths?.active?.key===destination;
+  const button=$('place-navigate'),label=stop?'End route':'Navigate';
+  if(button.textContent!==label)button.textContent=label;
+  button.title=stop?'Stop walking directions':mode==='orbit'?'Walk from the Main Gate':'Walk from here';
+}
 function setPlace(id){
-  place=id;$('place-name').textContent=meta.locations[id].label;
+  place=id;
+  selectDestination(footpaths?.active?.key??id);
+}
+function selectDestination(id){
+  destination=id;
+  $('place-name').textContent=meta.locations[id].label;
+  syncTravel();
   for(const b of $('place-options').children)b.classList.toggle('active',b.dataset.place===id);
 }
 function choose(id,fromMap=false){
@@ -287,7 +302,7 @@ function closeTorches(){$('torch-menu').hidden=true;$('torch-open').setAttribute
 function openMap(){
   if(!ready)return;
   if(groundsMap.dialog.open){groundsMap.dialog.close();return;}
-  if(help.open)help.close();if($('spellbook').open)$('spellbook').close();release();closePlaces();closeTorches();groundsMap.open(place);syncHud();
+  if(help.open)help.close();if($('spellbook').open)$('spellbook').close();release();closePlaces();closeTorches();groundsMap.open(destination);syncHud();
 }
 function toggleTorch(){
   if(!lighting)return;
@@ -444,8 +459,15 @@ function interact(){
   }else if(mode==='orbit'&&railway.stations.some(s=>s.id===place))choose(place,true);
   syncHud();
 }
-function throwBall() {
+let loadBall;
+async function throwBall() {
   if(!ready||mode==='orbit')return;
+  if(!quaffles){
+    const world=simulation,room=school.room;
+    try{await loadBall();}
+    catch(error){toast('Quaffle could not load · try again');console.error(error);return;}
+    if(world!==simulation || room!==school.room || mode==='orbit' || modalOpen())return;
+  }
   const ball=simulation.throwBall(camera.position,camera.getWorldDirection(direction));
   if(!ball){toast('No room to release the Quaffle here · move clear of the wall');return;}
   quaffles.add(ball,simulation,campus?.active?'metro':school.room);
@@ -464,10 +486,31 @@ for(const b of document.querySelectorAll('[data-torch]'))b.onclick=()=>selectTor
 $('close-help').onclick=()=>help.close();
 help.addEventListener('click', e=>{const b=help.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)help.close();});
 $('fullscreen').onclick=async()=>{ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('Fullscreen is unavailable in this window');} };
+$('place-go').onclick=()=>{
+  if(!ready)return;
+  release();choose(destination,true);
+};
+$('place-navigate').onclick=()=>{
+  if(!ready)return;
+  const key=destination;
+  if(footpaths.active?.key===key){footpaths.clear();syncTravel();return;}
+  if(mode==='seat'||mode==='practice')school.stand();
+  const origin=footpaths.origin();
+  if(origin===false){toast('Return to the grounds in Walk mode for directions.');return;}
+  if(key===school.room){toast('You are already here.');return;}
+  const route=footpaths.network.route(key,origin);
+  if(!route){toast('No walking route from here. Return to a marked path on land.');return;}
+  release();footpaths.startRoute(key,route,Array.isArray(origin));
+  if(!footpaths.active)toast('You are already here.');
+  canvas.focus({preventScroll:true});
+};
 $('location').onclick=()=>{if(!ready)return;const open=choosePlace.hidden;choosePlace.hidden=!open;$('location').setAttribute('aria-expanded',String(open));if(open)$('places').querySelector('.active')?.focus();};
 for(const button of document.querySelectorAll('[data-mode]')) button.onclick=()=>switchMode(button.dataset.mode,true);
 window.addEventListener('keydown',e=>{
-  if(!ready || e.metaKey || (e.altKey && (mode!=='walk' || !sharedMovement.has(e.code)&&!/^Digit[4567]$/.test(e.code))))return;
+  // Chrome owns Command shortcuts. During an Option sprint use physical
+  // keys, since the characters generated by macOS depend on the layout.
+  if(!ready || e.metaKey)return;
+  if(e.altKey && (mode!=='walk' || !(sharedMovement.has(e.code) || e.code==='KeyQ' || /^Digit[1-7]$/.test(e.code))))return;
   if($('graphics').open)return;
   if(e.code==='KeyH'&&!e.repeat&&!modalOpen()&&!(e.target instanceof HTMLInputElement)){
     $('stage').classList.toggle('cinema');e.preventDefault();return;
@@ -488,14 +531,14 @@ window.addEventListener('keydown',e=>{
   }
   if(e.code==='KeyC'&&!e.repeat){e.preventDefault();void spellbook.cast();return;}
   if(e.code==='KeyT'&&!e.repeat){e.preventDefault();toggleTorch();return;}
-  if(['Digit1','Digit2','Digit3'].includes(e.code)&&!e.repeat){selectTorch({Digit1:'wide',Digit2:'spot',Digit3:'flicker'}[e.code]);return;}
+  if(['Digit1','Digit2','Digit3'].includes(e.code)){e.preventDefault();if(!e.repeat)selectTorch({Digit1:'wide',Digit2:'spot',Digit3:'flicker'}[e.code]);return;}
   if(e.code==='KeyE'&&mode!=='fly'){e.preventDefault();if(!e.repeat)interact();return;}
   if(e.code==='Escape'){release();closePlaces();closeTorches();return;}
   if(['Space','Enter'].includes(e.code) && document.activeElement?.tagName==='BUTTON')return;
   if(e.code==='KeyV' && !e.repeat){switchMode(mode==='fly'?'walk':'fly',false); return;}
   if(e.code==='KeyF'&&mode!=='orbit'){e.preventDefault();if(!e.repeat)throwBall();return;}
   if(['orbit','seat','practice'].includes(mode))return;
-  if(!['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','Space','ShiftLeft','ShiftRight','AltLeft','AltRight','ControlLeft','ControlRight','KeyX'].includes(e.code))return;
+  if(!sharedMovement.has(e.code)&&!['KeyQ','KeyE','Space','ControlLeft','ControlRight','KeyX'].includes(e.code))return;
   e.preventDefault(); keys.add(e.code);
   if(e.code==='Space'&&!e.repeat)jumpPending=true;
 });
@@ -609,7 +652,7 @@ function frame(now) {
   if(lakeSurface&&!zone)lakeSurface.update(Math.max(0,outsideSim.elapsed-STEP+accumulator),mode==='swim',camera.position,outsideSim);
   lighting.update(Date.now(),mode,lake);
   movingShadows.begin(camera,lighting,graphics.rays);
-  const visibleBalls=quaffles.update(camera.position,zone,movingShadows);
+  const visibleBalls=quaffles?.update(camera.position,zone,movingShadows) ?? [];
   if(campus.active){for(const train of campus.trains)train.trackShadows(movingShadows);}
   else if(!school.room)railway.trackShadows(movingShadows);
   const movingArea=movingShadows.finish(lighting);
@@ -617,7 +660,7 @@ function frame(now) {
     lighting.handheldHighlights.value=0;scene.environmentIntensity=.26;renderer.toneMappingExposure=.98;lighting.surroundExposure.value=.98;
   }else if(school.room){
     lighting.handheldHighlights.value=0;scene.environmentIntensity=.24;school.setSun(lighting.status.altitude);school.update(dt,camera.position);
-    renderer.toneMappingExposure=school.classroomExposure(camera,lighting.spot,dt);
+    renderer.toneMappingExposure=lighting.surroundExposure.value=school.exposure;
   }else lighting.adaptOutside(simulation,mode,dt);
   if(now-lastHud>120){syncHud();lastHud=now;}
   // Bones, train parts and balls share a single simulation pose across the
@@ -656,7 +699,7 @@ async function main() {
 const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url) : await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r;};
   const groundDetail=loadGroundDetail(renderer);
   const studies=['architecture','landscape','ridges','great-hall','boathouse','pitch-halt'];
-  const [model, config, surfaces, sky, route, scenery, train, trackSurfaces, mapBounds, classInfo, classSurfaces, classBuilding, curriculum, voiceTimes, speechMotion, paths, pathSurfaces, pathModel, depth, ballAsset, shore, shoreModel, shoreSurfaces, campusData, guideposts, riverGuards, groundsStudies, engineDetails, botanicals, distancePack, forestHomes, homeContacts, homeSurfaces]=await Promise.all([
+  const [model, config, surfaces, sky, route, scenery, train, trackSurfaces, mapBounds, classInfo, classSurfaces, classBuilding, curriculum, voiceTimes, speechMotion, paths, pathSurfaces, pathModel, depth, shore, shoreModel, shoreSurfaces, campusData, guideposts, riverGuards, groundsStudies, engineDetails, distancePack, forestHomes, homeContacts, homeSurfaces]=await Promise.all([
     gltf.loadAsync('./assets/hogwarts.glb',e=>{if(e.total)$('progress').value=12+58*e.loaded/e.total;}),
     response('./assets/world.json').then(r=>r.json()),response('./assets/surfaces.bin').then(r=>r.arrayBuffer()),
     new THREE.TextureLoader().loadAsync('./assets/sky.jpg'),
@@ -667,10 +710,10 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
     response('./assets/school/voices.json').then(r=>r.json()),
     response('./assets/school/speech-motion.json').then(r=>r.json()),
     response('./assets/paths/paths.json').then(r=>r.json()),response('./assets/paths/paths.bin').then(r=>r.arrayBuffer()),
-    gltf.loadAsync('./assets/paths/paths.glb'),new THREE.TextureLoader().loadAsync('./assets/lake-depth.png'),gltf.loadAsync('./assets/quaffle.glb'),
+    gltf.loadAsync('./assets/paths/paths.glb'),new THREE.TextureLoader().loadAsync('./assets/lake-depth.png'),
     response('./assets/shore.json').then(r=>r.json()),gltf.loadAsync('./assets/shore.glb'),response('./assets/shore.bin').then(r=>r.arrayBuffer()),response('./assets/metro/metro.json').then(r=>r.json()),gltf.loadAsync('./assets/metro/wayfinding.glb'),gltf.loadAsync('./assets/river-guards.glb'),
     Promise.all(studies.map(name=>gltf.loadAsync('./assets/highlands/'+name+'.glb'))),gltf.loadAsync('./assets/highlands/locomotive.glb'),
-    gltf.loadAsync('./assets/detail/glasshouse.glb'),loadDistanceMeshes(),
+    loadDistanceMeshes(),
     gltf.loadAsync('./assets/residents/forest-homes.glb'),response('./assets/residents/forest-homes.json').then(r=>r.json()),
     response('./assets/residents/forest-homes.bin').then(r=>r.arrayBuffer()),RAPIER.init()
   ]);
@@ -686,8 +729,29 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
   config.colliders=config.colliders.filter(c=>!replaced.has(c.name));
   Object.assign(config.locations,{mainGate:paths.mainGate},paths.locations);
   installGroundDetail(pathModel.scene,await groundDetail);
-  const stepBeds=plantBeds(botanicals.scene);
-  pathModel.scene.add(botanicals.scene);
+  // Plant geometry is only visible at close range. Keep the greenhouse
+  // structure and collisions on the main map at all distances.
+  let updateBeds, loadingBeds=false, retryBeds=0;
+  const glasshouse=vector(config.locations.greenhouses.ground);
+  function stepBeds(eye){
+    if(updateBeds)return updateBeds(eye);
+    if(loadingBeds || performance.now()<retryBeds || eye.distanceToSquared(glasshouse)>185**2)return;
+    loadingBeds=true;
+    gltf.loadAsync('./assets/detail/glasshouse.glb').then(({scene:root})=>{
+      const update=plantBeds(root);
+      root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+      outside.add(root);
+      cacheStaticTransforms(root);
+      lighting.registerOutdoorMaterials(root);
+      graphics.register(root);
+      graphics.rays.addZone(root);
+      renderer.shadowMap.needsUpdate=true;
+      updateBeds=update;
+    }).catch(error=>{
+      loadingBeds=false;retryBeds=performance.now()+30000;
+      console.warn('Glasshouse detail unavailable',error);
+    });
+  }
   for(const study of groundsStudies)pathModel.scene.add(study.scene);
   pathModel.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.userData.enamelLettering;o.receiveShadow=true;}});
   shoreModel.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.userData.shoreDetail;}});
@@ -701,14 +765,19 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
     o.castShadow=!(o.material.transparent&&o.material.name.endsWith('Horticultural glass'));
     if(o.userData.water || o.parent?.userData.water) waterObject=o;
   });
-  let ballTemplate;
-  ballAsset.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;ballTemplate=o;}});
-  if(!ballTemplate)throw Error('Missing Quaffle');
-  graphics.register(ballAsset.scene);
-  quaffles=new Quaffles(scene,ballTemplate,graphics);
+  let pendingBall;
+  loadBall=()=>pendingBall??=gltf.loadAsync('./assets/quaffle.glb').then(({scene:root})=>{
+    let template;
+    root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;template=o;}});
+    if(!template)throw Error('Missing Quaffle');
+    lighting.registerOutdoorMaterials(root,true);
+    graphics.register(root);
+    quaffles=new Quaffles(scene,template,graphics);
+  }).catch(error=>{pendingBall=null;throw error;});
   if(waterObject)setupWater(waterObject,config.water,depth);
   meta=config;$('progress').value=77;$('load-label').textContent='Preparing the walking surfaces…';
   await new Promise(r=>requestAnimationFrame(r));simulation=new CastlePhysics(meta,surfaces);
+  finishCourtyard(pathModel.scene,paths,pathSurfaces,simulation);
   simulation.addSurfaces(paths.colliders,pathSurfaces);
   simulation.addSurfaces(shore.colliders,shoreSurfaces);
   simulation.addSurfaces(homeContacts.colliders,homeSurfaces);
@@ -721,9 +790,14 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
   insideSim=new CastlePhysics({water:-1e5,waterCells:[],locations:{},contactMaterials:meta.contactMaterials,
     colliders:classInfo.colliders.filter(c=>c.room!=='exterior')},classSurfaces);
   insideSim.setLocomotion('orbit');
-  classBuilding.scene.add((await gltf.loadAsync('./assets/school/studies.glb')).scene);
   school=new School(scene,gltf,classInfo,classBuilding,curriculum,voiceTimes,speechMotion,{pose:classPose,exit:exitClass,hud:syncHud,
-    learn:id=>spellbook.learned(id),learnedLabel:id=>spellbook.label(id),materials:root=>graphics.register(root)});
+    learn:id=>spellbook.learned(id),learnedLabel:id=>spellbook.label(id),materials:root=>graphics.register(root),
+    building:root=>{
+      cacheStaticTransforms(root);
+      graphics.register(root);
+      graphics.rays.addZone(root);
+      renderer.shadowMap.needsUpdate=true;
+    }});
   spellbook=new Spellbook(school,outside,outsideSim,camera,{mode:()=>mode,walk:()=>switchMode('walk'),notify:toast,
     release:()=>{release();closePlaces();closeTorches();}});
   for(const [key,r] of Object.entries(classInfo.rooms)){
@@ -744,10 +818,10 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
     if(mode!=='walk'||campus.active)return false;
     if(school.room)return school.rooms[school.room].returnGround;
     return [camera.position.x,camera.position.y-1.55,camera.position.z];
-  },syncHud,(a,b)=>outsideSim.walkingApproach(a,b),toast);
+  },syncHud,(a,b)=>outsideSim.walkingApproach(a,b),toast,selectDestination);
   groundsMap=new GroundsMap(mapBounds,meta.locations,railway,id=>choose(id,true),footpaths,campus,enterCampus);
   lighting=new ShenzhenLighting(scene,camera,renderer,sky);installSearchlightUI(lighting,toast);
-  lighting.registerOutdoorMaterials(train.scene,true);lighting.registerOutdoorMaterials(ballAsset.scene,true);
+  lighting.registerOutdoorMaterials(train.scene,true);
   lighting.registerOutdoorMaterials(outside);lighting.registerOutdoorMaterials(lighting.sky);
   lighting.update(Date.now(),mode,lake);
   const staticRoots=[model.scene,pathModel.scene,shoreModel.scene,scenery.scene,classBuilding.scene];
@@ -768,7 +842,9 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
   void refreshWeather();setInterval(refreshWeather,12*60*1000);
   for(const [key,record] of Object.entries(meta.locations)){
     if(record.railWaypoint)continue;
-    const b=document.createElement('button');b.textContent=record.label;b.dataset.place=key;b.classList.toggle('active',key===place);b.onclick=()=>choose(key);$('place-options').append(b);
+    const b=document.createElement('button');b.textContent=record.label;b.dataset.place=key;b.classList.toggle('active',key===place);b.onclick=()=>{
+      selectDestination(key);closePlaces();$('location').focus({preventScroll:true});
+    };$('place-options').append(b);
   }
   const stationMenu=$('viewpoint-station');
   for(const station of [...campus.stations.values()].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}))){
@@ -780,7 +856,7 @@ const response=async url=>{const r=url.endsWith('.bin') ? await unpackAsset(url)
   };
   void response('./assets/residents/encounters.json').then(r=>r.json()).then(data=>{
     residents=new GroundsResidents(data,outside,model=>gltf.loadAsync('./assets/residents/'+model+'.glb'),
-      root=>{lighting.registerOutdoorMaterials(root,true);graphics.register(root);},
+      root=>{lighting.registerOutdoorMaterials(root,true);return graphics.registerResident(root,camera,scene);},
       (a,b)=>outsideSim.canSeeResident(a,b));
     duels=new Duels(residents,outside,camera);
   }).catch(error=>console.warn('Could not load grounds encounters',error));

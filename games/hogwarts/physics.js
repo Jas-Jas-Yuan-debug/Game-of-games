@@ -401,10 +401,13 @@ export class CastlePhysics {
        Math.hypot(actual.x,actual.z)<wanted*.45){
       this.tuckDirection.set(this.motion.x,0,this.motion.z).normalize();
       this.clearance.copy(p).addScaledVector(this.tuckDirection,.29);
+      // A contact on a paving seam can shorten one step even in the open.
+      // Only crouch if there is an actual obstruction at standing height.
+      const lowOpening=!this.fits(this.probe.copy(this.clearance).addScaledVector(UP,.035),STANDING);
       this.clearance.y+=halfSize(TUCKED)-halfSize(STANDING);
       const blocked=this.world.castShape({x:p.x,y:this.clearance.y,z:p.z},IDENTITY,this.tuckDirection,
         this.shapes.get(TUCKED),0,.29,true,undefined,undefined,this.capsule);
-      if(!blocked&&this.fits(this.clearance,TUCKED)&&this.changeOnFoot(TUCKED)){
+      if(lowOpening&&!blocked&&this.fits(this.clearance,TUCKED)&&this.changeOnFoot(TUCKED)){
         p=this.player.translation();this.controller.computeColliderMovement(this.capsule,this.motion);
         actual=this.controller.computedMovement();
       }

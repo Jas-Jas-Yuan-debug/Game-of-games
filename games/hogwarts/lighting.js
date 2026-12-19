@@ -452,12 +452,18 @@ export class ShenzhenLighting {
       const lunarLight=s.directNormalLux<.003 && s.moonLux>.0003;
       const direction=lunarLight?s.moonDirection:s.sunDirection;
       this.sun.position.copy(direction).multiplyScalar(820).add(this.sun.target.position);
-      this.sun.intensity=lunarLight?s.moonLux:s.directNormalLux;
+      // Even an overcast sky is brighter towards the sun. Redistribute part of
+      // the diffuse sky into the key so recessed windows still read as recesses.
+      const keyFill=smooth(0,4,alt)*Math.max(0,.52*s.diffuseHorizontalLux-.30*s.directNormalLux);
+      this.sun.intensity=lunarLight?s.moonLux:s.directNormalLux+keyFill;
       if(lunarLight)normalizedTint(this.sun.color,.80,.91,1.22);
-      else normalizedTint(this.sun.color,1,mix(.31,.965,tint),mix(.09,.85,tint));
-      this.hemi.intensity=s.diffuseHorizontalLux;
+      else {
+        const warmth=mix(tint,.91,keyFill/Math.max(1,this.sun.intensity));
+        normalizedTint(this.sun.color,1,mix(.42,.94,warmth),mix(.21,.80,warmth));
+      }
+      this.hemi.intensity=s.diffuseHorizontalLux-.62*keyFill;
       normalizedTint(this.hemi.color,mix(.46,.78,day),mix(.66,.94,day),mix(1.15,1.08,day));
-      this.hemi.groundColor.setRGB(.24,.20,.16);
+      this.hemi.groundColor.setRGB(.24,.23,.21);
       this.renderer.toneMappingExposure=s.exposure;
       this.scene.environmentIntensity=day*s.diffuseHorizontalLux*.10;
       const turn=.594-(Math.atan2(s.sunDirection.z,s.sunDirection.x)/TAU+.5);
@@ -470,8 +476,9 @@ export class ShenzhenLighting {
       u.sidereal.value=s.sidereal;u.cloudTurn.value=turn;
       if(this.scene.fog) {
         const haze=this.scene.fog.color;
-        haze.setHex(0x12202e).lerp(new THREE.Color(0x986e68),smooth(-11,-1,alt));
-        haze.lerp(new THREE.Color(0xb9c6c2),day);
+        haze.setHex(0x12202e).lerp(new THREE.Color(0xb0a3a5),smooth(-11,-1,alt));
+        haze.lerp(new THREE.Color(0x9cbad4),day);
+        this.scene.fog.density=mix(.00083,.00044,smooth(-5,4,alt))+.00007*s.cloudCover/100;
       }
       if(this.lake) {
         const w=this.lake.material.uniforms;

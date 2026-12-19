@@ -1,3 +1,4 @@
+import { makeNotes } from './lesson-notes.js';
 import { VisibleGroup } from './visible-group.js';
 import { THREE, cloneSkinned } from './vendor.js';
 
@@ -88,7 +89,14 @@ function makeActor(prototype,placement) {
   const mixer=new THREE.AnimationMixer(body),actions=new Map();
   for(const clip of prototype.animations) {
     const name=clip.name.toLowerCase().split('|').pop().trim();
-    actions.set(name,mixer.clipAction(clip));
+    if(name==='invite'){
+      // The wand grip looks like a claw with an empty hand. Borrow the
+      // relaxed wrist and fingers without modifying the shared character.
+      const rest=prototype.animations.find(c=>c.name==='idle');
+      const relaxed=new Map(rest?.tracks.map(t=>[t.name,t]));
+      const tracks=clip.tracks.map(t=>t.name.startsWith('RightHand')?relaxed.get(t.name)??t:t);
+      actions.set(name,mixer.clipAction(new THREE.AnimationClip(name,clip.duration,tracks)));
+    }else actions.set(name,mixer.clipAction(clip));
   }
   const teacher=placement.prototype.startsWith('teacher');
   const studentIndex=teacher?-1:Number(placement.prototype.slice(-2))-1;
@@ -108,9 +116,9 @@ function makeActor(prototype,placement) {
     previous=move;
     if(active===found)return;
     found.reset();
-    if(move==='ask'){found.setLoop(THREE.LoopOnce,1);found.clampWhenFinished=true;}
+    if(move==='ask'||move==='invite'){found.setLoop(THREE.LoopOnce,1);found.clampWhenFinished=true;}
     // An invitation starts with eye contact, while ongoing desk work can start mid-gesture.
-    const ongoing=move==='idle'||move==='write'||move==='practise';
+    const ongoing=move==='idle'||move==='practise';
     found.time=ongoing?phaseOffset*found.getClip().duration:0;
     found.setEffectiveTimeScale(cadence).setEffectiveWeight(1).play();
     if(active)active.crossFadeTo(found,.32,false);
@@ -118,6 +126,7 @@ function makeActor(prototype,placement) {
   }
   play(placement.action);
   return {root,mixer,placement,play,teacher,studentIndex,head:body.getObjectByName('Head'),
+    get writing(){return previous==='write'?active:null;},
     animate(dt,lookAt){
       if(appliedLook)neck.quaternion.copy(baseNeck);
       mixer.update(dt);
@@ -174,21 +183,11 @@ export class School {
     this.talk=new Audio();this.talk.preload='auto';this.sayId='';
     this.speechFps=speechMotion.fps;
     this.speechCurves=new Map(Object.entries(speechMotion.lines).map(([id,b64])=>[id,Uint8Array.from(atob(b64),c=>c.charCodeAt(0))]));
-    this.exposure=.91;this.meterDirection=new THREE.Vector3();this.meterPosition=new THREE.Vector3();
-    scene.add(roomsModel.scene);
-    roomsModel.scene.traverse(o=>{if(o.isMesh){const key=o.userData.schoolRoom || o.parent?.userData.schoolRoom;
-      this.roomMeshes.push([o,key]);o.visible=key==='exterior';o.castShadow=o.receiveShadow=true;}});
-    const seen=new Set();
-    for(const [mesh] of this.roomMeshes){
-      for(const mat of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
-        if(seen.has(mat)||!mat.name.startsWith('School outlook | '))continue;
-        seen.add(mat);const key=mat.name.split(' | ').pop(),item={mat,day:mat.emissiveMap,night:null};this.outlooks.push(item);
-        new THREE.TextureLoader().load(base+key+'-night.jpg',texture=>{
-          texture.flipY=false;texture.colorSpace=THREE.SRGBColorSpace;item.night=texture;
-          if(this.night)item.mat.emissiveMap=texture;
-        });
-      }
-    }
+    // Meter the room once. The torch may light a face without dimming the windows.
+    this.exposure=.78;
+    this.litMaterials=new WeakSet();
+    this.interiors=new Map();
+    this.installBuilding(roomsModel);
     this.scheduled=new Map();
     for(const [key,subject] of Object.entries(this.course)){
       let elapsed=0;
@@ -217,30 +216,71 @@ export class School {
     };
     $('cast-progress').onchange=()=>{if(this.state?.stage==='cast' && this.state.stroke>=.995)this.finishStroke();};
   }
+  inView(id) {
+    return this.room ? id===this.room || id===this.rooms[this.room].layout : id==='exterior';
+  }
+  installBuilding(roomsModel) {
+    this.prepareLights(roomsModel.scene);
+    this.scene.add(roomsModel.scene);
+    const first=this.roomMeshes.length;
+    roomsModel.scene.traverse(o=>{if(o.isMesh){const key=o.userData.schoolRoom || o.parent?.userData.schoolRoom;
+      // The old Charms notes were four solid bars per sheet.
+      if(key==='charms'&&o.material.name==='School | Ink and nibs'){o.visible=false;return;}
+      this.roomMeshes.push([o,key]);o.visible=this.inView(key);o.castShadow=o.receiveShadow=true;}});
+    const seen=new Set();
+    for(const [mesh] of this.roomMeshes.slice(first)){
+      for(const mat of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
+        if(seen.has(mat)||!mat.name.startsWith('School outlook | '))continue;
+        seen.add(mat);const key=mat.name.split(' | ').pop(),item={mat,day:mat.emissiveMap,night:null};this.outlooks.push(item);
+        new THREE.TextureLoader().load(base+key+'-night.jpg',texture=>{
+          texture.flipY=false;texture.colorSpace=THREE.SRGBColorSpace;item.night=texture;
+          if(this.night)item.mat.emissiveMap=texture;
+        });
+      }
+    }
+  }
+  loadBuilding(name) {
+    if(!this.interiors.has(name)){
+      // A slow request may finish after a different classroom was selected.
+      // installBuilding checks the current room for each new mesh.
+      const ready=this.load(name+'.glb').then(model=>{
+        this.installBuilding(model);
+        this.hooks.building(model.scene);
+      }).catch(error=>{this.interiors.delete(name);throw error;});
+      this.interiors.set(name,ready);
+    }
+    return this.interiors.get(name);
+  }
+  prepareLights(root){
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      for(const mat of [].concat(o.material)){
+        if(!mat.isMeshStandardMaterial||this.litMaterials.has(mat))continue;
+        this.litMaterials.add(mat);
+        const prior=mat.onBeforeCompile,cache=mat.customProgramCacheKey();
+        mat.customProgramCacheKey=()=>cache+'|class-beam';
+        mat.onBeforeCompile=function(shader,renderer){
+          prior.call(this,shader,renderer);
+          // Soft knee on the spot contribution, before surface shading and
+          // shadows. At a desk the uncapped beam can exceed 1000 lux.
+          shader.fragmentShader=shader.fragmentShader.replace('#include <lights_pars_begin>',`
+            #include <lights_pars_begin>
+            #if NUM_SPOT_LIGHTS > 0
+              void classSpot(const in SpotLight spot, const in vec3 p, out IncidentLight light) {
+                getSpotLightInfo(spot,p,light);
+                float peak=max(light.color.r,max(light.color.g,light.color.b));
+                light.color*=4.5/(4.5+peak);
+              }
+              #define getSpotLightInfo classSpot
+            #endif`);
+        };
+      }
+    });
+  }
   setSun(altitude){
     const night=altitude < -3;
     if(this.night===night)return;this.night=night;
     for(const o of this.outlooks)o.mat.emissiveMap=night&&o.night?o.night:o.day;
-  }
-  classroomExposure(camera,torch,dt){
-    // Adapt the eye to nearby faces illuminated by the torch. Its photometric output stays physical.
-    let additionalLux=0;
-    if(this.live && torch.intensity>0){
-      camera.getWorldDirection(this.meterDirection);
-      const outer=Math.cos(torch.angle),inner=Math.cos(torch.angle*(1-torch.penumbra));
-      for(const actor of this.live.actors){
-        if(!actor.head)continue;
-        actor.head.getWorldPosition(this.meterPosition).sub(camera.position);
-        const distance2=Math.max(.12,this.meterPosition.lengthSq());
-        const cosine=this.meterPosition.dot(this.meterDirection)/Math.sqrt(distance2);
-        if(cosine<=outer)continue;
-        const beam=THREE.MathUtils.smoothstep(cosine,outer,inner);
-        additionalLux=Math.max(additionalLux,torch.intensity*beam/distance2);
-      }
-    }
-    const target=.91/Math.pow(1+additionalLux/9,.73);
-    this.exposure=THREE.MathUtils.damp(this.exposure,target,target<this.exposure?6:2.8,dt);
-    return this.exposure;
   }
   save(){try{localStorage.setItem(storageKey,JSON.stringify(this.register));}catch{}}
   currentRecord(key) {
@@ -273,7 +313,14 @@ export class School {
     const group=new VisibleGroup();group.name=room.label+' class';group.visible=false;
     const board=makeBoard(room.board);group.add(board.mesh);
     const actors=room.people.map((p,i)=>makeActor(people[i],p));
-    for(const a of actors)group.add(a.root);
+    const layout=room.layout??key;
+    for(const a of actors){
+      group.add(a.root);
+      if(!a.teacher){
+        a.notes=makeNotes(a,layout,studentNames[layout][a.studentIndex]);
+        group.add(a.notes.mesh);
+      }
+    }
     const demos=subject.topics.map(topic=>{
       const front=makeDemo(demo,topic,room.demo.center),peer=makeDemo(demo,topic,room.practiceSpot.anchor);
       group.add(front.root,peer.root);front.root.visible=peer.root.visible=false;
@@ -285,7 +332,7 @@ export class School {
       light.position.fromArray(lamp.position);lamps.add(light);
     }
     lamps.add(new THREE.HemisphereLight((this.rooms[key].layout??key)==='herbology'?0xe1e9dc:0xffe5c8,0xb8a58a,1.02));
-    group.add(lamps);this.scene.add(group);this.hooks.materials?.(group);
+    group.add(lamps);this.prepareLights(group);this.scene.add(group);this.hooks.materials?.(group);
     const teacher=actors.find(actor=>actor.teacher);
     const students=actors.filter(actor=>!actor.teacher).sort((a,b)=>a.studentIndex-b.studentIndex);
     const result={group,board,actors,demos,teacher,students,observer:v(room.spawn)};
@@ -319,7 +366,11 @@ export class School {
     $('lesson-task').hidden=true;$('lesson-actions').replaceChildren();$('class-stand').hidden=true;
     document.body.dataset.classroom=key;
     try {
-      const live=await this.prepare(key);if(ticket!==this.loadNumber)return;
+      const [live]=await Promise.all([
+        this.prepare(key),this.loadBuilding('room-'+(room.layout??key)),
+        room.layout ? this.loadBuilding('studies') : null
+      ]);
+      if(ticket!==this.loadNumber)return;
       this.live=live;live.group.visible=true;
       this.state={stage:'watch',follow:null,inviteAt:performance.now()+1500,ignored:false,feedback:''};
       this.update(0);this.hooks.hud();
@@ -468,18 +519,20 @@ export class School {
       if(actor.teacher)move=passive&&speaker.role==='teacher'?phase.actions.teacher:'idle';
       else if(p.id===practiceId && inPractice)move='practise_standing';
       else if(idx===volunteer || idx===otherHand || actor===studentSpeaker)move='ask';
-      else if((p.id===seatId&&invite)||(p.id===practiceId&&s.stage==='partner'))move='invite';
+      else if(p.id===seatId&&invite&&performance.now()-s.inviteAt<3400)move='invite';
+      else if(p.id===practiceId&&s.stage==='partner')move='idle';
       else if(move==='ask'||move==='idle'){
         // Rotate the note-takers by lesson and phase. A classmate's question draws everyone's eyes up.
         const turn=(idx+where.i+where.j)%students.length;
         move=!studentSpeaker&&(turn===0||(!showing&&turn===3))?'write':'idle';
       }
       let lookAt=null;
-      if(move==='invite')lookAt=observer;
+      if(move==='invite'||(move==='idle'&&p.id===practiceId&&s.stage==='partner'))lookAt=observer;
       else if(actor.teacher)lookAt=studentSpeaker?.root.position||answering?.root.position;
       else if(move==='ask')lookAt=teacher.root.position;
       else if(move==='idle')lookAt=studentSpeaker?.root.position||(showing?front:teacher.root.position);
       actor.play(move);actor.animate(dt,lookAt);
+      actor.notes?.update(topic,actor.writing);
       const speaksNow=passive&&(actor.teacher?speaker.role==='teacher':speaker.role==='student'&&speaker.student===idx);
       if(speaksNow&&curve)actor.articulate(mouth(0),mouth(1));
       else if(!speaksNow)actor.articulate(0,0);

@@ -178,3 +178,48 @@ dialog{max-width:min(440px,92vw);max-height:84dvh;color:#26332d;background:#f6f2
 .resident-choices{display:grid;gap:4px;margin-top:6px}
 .resident-choices button{pointer-events:auto;text-align:left;border-radius:5px;border:1px solid #98a695;background:#e9efe1;color:#193f32;padding:5px 8px;font:inherit}
 @media(pointer:coarse){.resident-choices button{min-height:36px}}
+
+/* Keep the selected destination separate from the player's current location. */
+footer .location{padding:0;max-width:min(32vw,390px);z-index:1}
+.location #location{max-width:100%;gap:10px;font-size:clamp(23px,2.1vw,32px)}
+#place-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#location .chevron{flex:none;margin-right:5px}
+.travel{display:flex;gap:7px;margin-top:9px}
+.travel button{min-height:36px;border-radius:7px;background:var(--glass);border:1px solid var(--line);color:var(--paper);font:500 14px DM,sans-serif;padding:6px 15px}
+.travel button:hover{background:#41534a}
+.travel #place-navigate{color:var(--ink);background:var(--paper)}
+.travel #place-navigate:hover{background:var(--gold)}
+#places{width:min(290px,90vw);max-height:calc(100dvh - 158px)}
+#places button{font-size:14px}
+@media(max-width:900px){
+  .actions>button,.actions #guide{width:36px;padding:0}
+  .actions>button span{display:none}
+  .actions #light-mode{font-size:17px;gap:0}
+}
+@media(max-width:440px){
+  .actions>button,.actions #guide{width:30px}
+  .identity h1{font-size:25px}
+}
+@media(max-width:920px){
+  footer .location{max-width:calc(50vw - 166px)}
+  .travel button{padding-inline:10px}
+  .movement #hint,.movement #route-caption{max-width:34vw;white-space:normal;text-align:center}
+}
+@media(max-width:710px){
+  footer .location,body[data-classroom] footer .location{display:block;position:absolute;left:14px;bottom:95px;max-width:calc(100vw - 105px)}
+  .movement #hint,.movement #route-caption{max-width:90vw}
+  .location .eyebrow{display:none}
+  .travel{margin-top:5px}
+  #station-access,#rail-panel{bottom:178px}
+  .bearing{position:absolute;right:14px;bottom:100px}
+  footer .movement{position:static;transform:none;margin-inline:auto}
+  .touch-move,.touch-alt,body[data-classroom] .touch-move,body[data-classroom] .touch-alt{bottom:182px}
+  body:has(.touch-move:not([hidden])) #station-access{bottom:273px}
+  #places{max-height:calc(100dvh - 205px)}
+  #classroom{max-height:calc(100dvh - 264px)}
+}
+@media(max-width:520px){
+  #classroom{bottom:180px}
+  body:has(.touch-move:not([hidden])) #classroom{bottom:270px;max-height:calc(100dvh - 360px)}
+  body[data-classroom] .movement #interaction{bottom:auto;left:auto;right:12px;position:fixed;transform:none;top:90px}
+}

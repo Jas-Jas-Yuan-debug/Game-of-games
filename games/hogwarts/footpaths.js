@@ -4,13 +4,13 @@ import { WalkingGPS, turnsAlong, nextInstruction } from './walking-gps.js';
 const $=id=>document.getElementById(id);
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 export class Footpaths {
-  constructor(data,bounds,locations,startWalking,outside,origin,refreshHUD,approach,notice) {
+  constructor(data,bounds,locations,startWalking,outside,origin,refreshHUD,approach,notice,selectDestination) {
     this.data=data;this.bounds=bounds;this.locations=locations;this.startWalking=startWalking;this.active=null;
     this.lamps=(data.lights||[]).map(l=>({...l,pos:new THREE.Vector3(...l.position)}));
     this.nearbyLights=Array.from({length:Math.min(3,this.lamps.length)},()=>{
       const light=new THREE.PointLight(0xffdab3,0,14,2);light.name='Passage lantern';outside.add(light);return light;
     });
-    this.notice=notice;this.network=new WalkNetwork(data,approach);this.origin=origin;this.refreshHUD=refreshHUD;
+    this.selectDestination=selectDestination;this.notice=notice;this.network=new WalkNetwork(data,approach);this.origin=origin;this.refreshHUD=refreshHUD;
     const c=$('map-trails');c.width=bounds.width;c.height=bounds.height;this.context=c.getContext('2d');
     const walkingMap=new Image();walkingMap.src='assets/walking-map.webp';
     this.gps=new WalkingGPS($('walk-gps'),bounds,walkingMap);
@@ -39,6 +39,7 @@ export class Footpaths {
   }
   startRoute(key,route,fromHere){
     if(!fromHere)this.startWalking();
+    this.selectDestination?.(key);
     const feet=this.origin();
     this.active=route.length>0||(feet&&dist(feet,route.pts[0])>2.1)
       ?{key,route,i:0,label:this.locations[key].label,turns:turnsAlong(route)}:null;

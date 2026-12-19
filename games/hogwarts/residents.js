@@ -48,8 +48,8 @@ export class GroundsResidents {
       actor.action=actor.clips.get('idle');
       actor.action?.play();
       actor.root.scale.setScalar(actor.info.scale ?? 1);
+      await this.register(body);
       actor.root.add(body);
-      this.register(body);
       actor.body=body;
     }catch(error){
       actor.retryAt=performance.now()+30000;
@@ -109,13 +109,27 @@ export class GroundsResidents {
   }
   stroll(actor,dt){
     if(actor.path.length<2||actor===this.talking||actor===this.farewell?.actor||this.ambient?.pair.actors.includes(actor.info.id))return;
-    if(actor.pause>0){actor.pause-=dt;return;}
+    if(actor.pause>0){
+      actor.pause-=dt;
+      if(actor.inspectYaw!=null){
+        const delta=actor.inspectYaw-actor.root.rotation.y;
+        actor.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*4);
+      }
+      return;
+    }
     const point=actor.path[actor.next],p=actor.root.position;
     const d=p.distanceTo(point),stride=dt*(actor.info.speed??(actor.info.kind==='fox'?.85:.63));
     if(d<=stride){
       p.copy(point);
+      const check=actor.info.inspection?.stops.find(pair=>pair.includes(actor.next));
+      if(check){
+        // Look out over the parapet at each measuring point.
+        const [a,b]=check;
+        const other=actor.path[actor.next===a?b:a];
+        actor.inspectYaw=Math.atan2(p.x-other.x,p.z-other.z);
+      }else actor.inspectYaw=null;
       if(actor.next===0||actor.next===actor.path.length-1)actor.step*=-1;
-      actor.next+=actor.step;actor.pause=actor.info.pause??1.6;
+      actor.next+=actor.step;actor.pause=check?4.5:actor.info.pause??1.6;
     }else{
       const yaw=Math.atan2(point.x-p.x,point.z-p.z);
       actor.root.rotation.y+=Math.atan2(Math.sin(yaw-actor.root.rotation.y),Math.cos(yaw-actor.root.rotation.y))*Math.min(1,dt*6);
@@ -134,6 +148,26 @@ export class GroundsResidents {
       if(!actor.body){void this.load(actor);continue;}
       actor.mixer.update(dt);
       const activity=this.wildlife(actor,camera,dt,canTalk);
+      const check=actor.info.inspection;
+      if(check){
+        if(distance>8)actor.greeted=false;
+        if(canTalk&&!actor.cursed&&!actor.greeted&&distance<4.5&&!this.talking&&!this.farewell&&
+           !this.ambient&&this.sight(camera.position,this.head(actor,this.projected))){
+          actor.greeted=true;
+          actor.pause=4.5;
+          actor.inspectYaw=null;
+          const index=actor.greetingIndex??0;
+          this.welcome={actor,text:check.lines[index],time:4};
+          actor.greetingIndex=(index+1)%check.lines.length;
+        }
+        if(this.welcome?.actor===actor){
+          const p=actor.root.position;
+          actor.inspectYaw=Math.atan2(camera.position.x-p.x,camera.position.z-p.z);
+          if(!canTalk||distance>5.5||this.talking||(this.welcome.time-=dt)<=0){
+            this.welcome=null;actor.inspectYaw=null;
+          }
+        }
+      }
       const moving=!actor.duelling&&!activity&&this.stroll(actor,dt);
       actor.gesture=(actor.gesture??0)-dt;
       const pose=activity||(moving&&actor.clips.get('walk'))||(actor.gesture>0&&actor.clips.get('talk'))||actor.clips.get('idle');
@@ -144,7 +178,9 @@ export class GroundsResidents {
       }
       if(canTalk&&!actor.cursed&&distance<4.5){
         const head=this.head(actor,this.projected);
-        const facing=head.clone().sub(camera.position).normalize().dot(this.look);
+        const aim=head.clone();
+        if(check)aim.y=THREE.MathUtils.clamp(camera.position.y,actor.root.position.y+.75,head.y);
+        const facing=aim.sub(camera.position).normalize().dot(this.look);
         const score=distance+8*(1-facing);
         if(facing>.80&&score<shortest&&this.sight(camera.position,head)){
           shortest=score;this.focus=actor;
@@ -153,15 +189,16 @@ export class GroundsResidents {
     }
     const speaker=this.talking&&this.head(this.talking,this.projected).project(camera);
     if(!canTalk||this.talking&&(this.talking.root.position.distanceTo(camera.position)>5.5||
-      speaker.z>1||speaker.z< -1||Math.abs(speaker.x)>1.1||Math.abs(speaker.y)>1.25)){
+      speaker.z>1||speaker.z< -1||Math.abs(speaker.x)>1.1||speaker.y< -1.25||speaker.y>1.25&&!this.talking.info.inspection)){
       this.talking=null;this.farewell=null;
     }
-    if(!canTalk){this.ambient=null;this.show(null);return;}
+    if(!canTalk){this.ambient=null;this.welcome=null;this.show(null);return;}
     if(this.talking){
       this.talking.root.rotation.y=Math.atan2(camera.position.x-this.talking.root.position.x,camera.position.z-this.talking.root.position.z);
       this.show(this.talking,this.reply,true,camera);
       return;
     }
+    if(this.farewell?.actor.root.position.distanceTo(camera.position)>7)this.farewell=null;
     if(this.farewell){
       this.farewell.time-=dt;
       if(this.farewell.time>0){
@@ -169,6 +206,13 @@ export class GroundsResidents {
         return;
       }
       this.farewell=null;
+    }
+    if(this.welcome){
+      const {actor,text}=this.welcome;
+      if(actor.root.visible&&this.sight(camera.position,this.head(actor,this.projected))){
+        this.show(actor,text,false,camera);return;
+      }
+      this.welcome=null;
     }
     this.wait-=dt;
     if(this.ambient&&this.wait<=0){
@@ -203,6 +247,7 @@ export class GroundsResidents {
     const position=this.head(actor,this.projected);
     position.y+=.18;
     position.project(camera);
+    if(actor.info.inspection)position.y=Math.min(position.y,.76);
     if(position.z< -1||position.z>1||Math.abs(position.x)>1.05||Math.abs(position.y)>1.05){
       this.bubble.hidden=true;return;
     }
