@@ -88,6 +88,21 @@ async function checkBlackline(){
   const race=await open('blackline');
   const save="JSON.parse(localStorage.getItem('blackline.run.v1'))";
   const progress=()=>race.read("(({page,distance_m,speed,energy,generation})=>({page,distance_m,speed,energy,generation}))("+save+")");
+  if(process.argv.includes('--boost')){
+    await race.key('k','KeyK',75);
+    await race.until(save+"?.competition?.mode==='knock'");
+    await race.key('h','KeyH',72);
+    await race.until("document.title.startsWith('Autopilot')");
+    await send('Target.createTarget',{url:'about:blank'});
+    await race.until('document.hidden && frames[0].document.hidden');
+    // No Space input. The pilot must draft and spend the earned charge.
+    await race.until(save+'.competition.challenge.burst>0');
+    const run=await race.read(save);
+    assert.equal(run.competition.challenge.charge,0);
+    assert(run.lives===3 && run.distance_m>0);
+    console.log('Hidden knockout boost active at',run.distance_m,'m');
+    return;
+  }
   await race.key('Enter','Enter',13);
   await race.until(save+"?.page==='race'");
   await race.key('h','KeyH',72);
@@ -108,11 +123,15 @@ async function checkBlackline(){
   assert(after.distance_m>before.distance_m+20);
   assert(after.generation>=before.generation+2);
   if(long){
-    // A new Free Drive starts with 60 E and consumes 0.09 E per metre.
+    // Free Drive starts with 60 E. A perfect bend earns 3 E once.
     assert.equal(after.page,'pit');
     assert.equal(after.energy,0);
     assert.equal(after.speed,0);
-    assert(Math.abs(after.distance_m-60/.09)<3);
+    const {stage,gate_mask,perfect_time}=await race.read(save);
+    const rewards=Math.round((after.distance_m*.09-60)/3);
+    assert(rewards>=0 && rewards<=stage+Number(gate_mask===7));
+    assert(!perfect_time || rewards>0);
+    assert(Math.abs(after.distance_m-(60+3*rewards)/.09)<3);
     assert.equal(await race.read(pilotOn),false);
     await wait(1500);
     assert.deepEqual(await progress(),after);

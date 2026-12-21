@@ -32,6 +32,7 @@
   const idleLength = 54;
   const castSpeed = 840;
   const maxAngle = 79 * Math.PI / 180;
+  const nudgeStep = .09;
   const fx = window.createMineEffects(canvas, pivot, reducedMotion);
   const drawGeology = window.createGeologyView(geologyCanvas, reducedMotion);
   const findKinds = { 'Rare fossil':'fossil', Fossil:'fossil', Treasure:'cache', Debris:'debris' };
@@ -937,7 +938,7 @@
 
   function nudge(direction, focusClaw = true) {
     if (!canAim() || !objects.size) return;
-    const fraction = Math.max(-1, Math.min(1, (claw.angle + direction * .09) / maxAngle));
+    const fraction = Math.max(-1, Math.min(1, (claw.angle + direction * nudgeStep) / maxAngle));
     const phase = Math.asin(fraction);
     claw.phase = Math.cos(claw.phase) < 0 ? Math.PI - phase : phase;
     claw.angle = Math.sin(claw.phase) * maxAngle;
@@ -1832,9 +1833,33 @@
     return best?.first || null;
   }
 
+  // Compare round trips for angles reachable with whole taps.
+  // Turning at the swing limit gives a second set of reachable angles.
+  function aimNow(target) {
+    let best;
+    for (const edge of [0, -1, 1]) {
+      const start = edge ? edge*maxAngle : claw.angle;
+      const out = Math.ceil(Math.abs(start-claw.angle)/nudgeStep);
+      const nearest = Math.round((target.angle-start)/nudgeStep);
+      for (const taps of [nearest,nearest-1,nearest+1]) {
+        if (out+Math.abs(taps)>32) continue;
+        const angle = start+taps*nudgeStep;
+        if (Math.abs(angle)>maxAngle) continue;
+        const hit = preview(angle);
+        if (hit?.item !== target.item) continue;
+        const cost = tripCost(target.item,angle,hit.distance);
+        if (!best || cost<best.cost) best={edge,out,taps,cost};
+      }
+    }
+    if (!best) return false;
+    for (let i=0;i<best.out;i++) nudge(best.edge,false);
+    for (let i=0;i<Math.abs(best.taps);i++) nudge(Math.sign(best.taps),false);
+    return true;
+  }
+
   function pilotCast(delta, action) {
     if (!canAim()) return;
-    if (!plan || plan.age > .32 || objects.get(plan.item.id)!==plan.item) {
+    if (!plan || plan.age > .12 || objects.get(plan.item.id)!==plan.item) {
       if (action === undefined) {
         const row = mineQ[mineState()];
         action = row.indexOf(Math.max(...row));
@@ -1844,13 +1869,15 @@
       scan(plan.item,false);
     }
     plan.age += delta;
-    // Use whole, legal taps. Let the natural swing cover the final fraction.
-    for (let taps=0;taps<32 && Math.abs(plan.angle-claw.angle)>.045;taps++) {
-      nudge(Math.sign(plan.angle-claw.angle),false);
-    }
     if (plan.cost + .035 > run.remaining/1000) {
       plan = null;
       return;
+    }
+    if (!aimNow(plan)) {
+      // A narrow gap can still require a fraction of a natural swing.
+      for (let taps=0;taps<32 && Math.abs(plan.angle-claw.angle)>nudgeStep/2;taps++) {
+        nudge(Math.sign(plan.angle-claw.angle),false);
+      }
     }
     if (preview(claw.angle)?.item === plan.item) {
       cast();

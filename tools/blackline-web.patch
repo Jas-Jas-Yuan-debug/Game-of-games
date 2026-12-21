@@ -36,3 +36,22 @@
 @@ -879,0 +902,2 @@
 +	if pilot_callback != null:
 +		web_window.blacklinePilot(pilot_callback if enabled else null)
+--- a/pilot.gd
++++ b/pilot.gd
+@@ -10,0 +11,3 @@
++	var arc=g.turn(g.stage)
++	# Cut across the middle gate, then unwind for the exit gate.
++	var fraction=g.corner_travel/(arc.x*arc.y)
+@@ -11,0 +15,2 @@
++	if g.straight_remaining<=0 and fraction>=0.12 and fraction<0.53:
++		aim=arc.z*0.28
+@@ -12,0 +18,4 @@
++		# Only drafting charges boost. Leave braking to the steering policy.
++		if c.state.charge>=20 and c.state.burst<=0: c.handle(g,"boost")
++		# The knockout pack needs more clearance for a pass.
++		var pass_at=22 if g.event.mode=="knock" else 12
+@@ -14 +23 @@
+-			if rival.x>=-6 and rival.x<58:
++			if rival.x>=-6 and rival.x<pass_at:
+@@ -17 +25,0 @@
+-	var arc=g.turn(g.stage)

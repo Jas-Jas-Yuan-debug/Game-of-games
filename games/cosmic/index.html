@@ -2873,7 +2873,7 @@ function installPilot() {
     const strategicRocket=w.props.some((p,i)=>(p.type==='rocket'||p.type==='spring'&&start.spring<45)&&
       p.y>start.y-30&&p.y+start.camera<w.height+30&&w.anchors[i]>=0);
     for (const {p, i} of physicalTargets(w, start)) for (const image of imageChoices(w, start, i)) {
-      for (const offset of [0, -Math.min(14,p.width*.3), Math.min(14,p.width*.3)]) for (const kick of strategicRocket?[0,-8,8,-20,20]:[0,-8,8]) {
+      for (const offset of [0, -Math.min(14,p.width*.3), Math.min(14,p.width*.3)]) for (const kick of strategicRocket?[0,-8,8,-20,20,-32,32]:[0,-8,8,-16,16]) {
         const result = physicalRollout(w, start, i, image, offset, kick);
         if (result) candidates.push(result);
       }
@@ -3233,12 +3233,12 @@ function installPilot() {
   }
   function scheduleRetry() {
     if (!enabled || !autoRetry || restartTimer !== null) return;
-    retryDeadline = performance.now() + 1400;
+    retryDeadline = performance.now() + 350;
     restartTimer = setTimeout(() => {
       restartTimer = null;
       if (!enabled || !autoRetry || gameState !== "gameover") return;
       start();
-    }, 1400);
+    }, 350);
   }
 
   function beforeTick() {
@@ -3257,7 +3257,7 @@ function installPilot() {
     if(routeReviewIn>0)routeReviewIn--;
     let shotFired=false;
     if(--shotIn<=0&&bubbleAmmo>0&&shouldShoot({player,hazards,bubbles,objects:expedition.encounter?.objects||[]})){
-      tap("Space");shotIn=10;shotFired=true;
+      tap("Space");shotIn=6;shotFired=true;
     }
     const bounced = player.vy < 0 && lastVy >= 0;
     const goalProgress=expedition.encounter?.phase==='active' ? expedition.encounter.progress : -1;
@@ -3275,15 +3275,15 @@ function installPilot() {
       const s = snapshot();
       target = (!s.waitingForFinale && s.objective?.kind!=='gate' && routeReply && acceptWorkerEscape(s)) || plan(s);
       if(!target.reused&&!target.continuedEscape)routeReviewIn=24;
-      if(target.escapeSearched){escapeSearches++;escapeCooldown=180;}
+      if(target.escapeSearched){escapeSearches++;escapeCooldown=105;}
       if(target.escape&&!target.continuedEscape)escapesStarted++;
       lastPlanMs = performance.now() - began; totalPlans++;
       plannedActions = target.actions ? [...target.actions] : [];
       plannedPreview = target.preview ? [...target.preview] : [];
-      if(!routeSnapshot && !routePending && s.ticks>=nextScout && s.stalledTicks>=40 &&
+      if(!routeSnapshot && !routePending && s.ticks>=nextScout && s.stalledTicks>=25 &&
           s.stageIndex>=13 && s.stageIndex<16 && !s.objective && !s.power.rocket && !target.escape &&
           s.hazards.some(h=>h.type==='blackhole'&&h.y+h.height/2>s.player.y-490&&h.y+h.height/2<s.player.y+140)){
-        nextScout=s.ticks+180;
+        nextScout=s.ticks+105;
         if(fieldPassage || s.shield || s.power.star>65)deferEscape({...s,scouting:true});
       }
       if(routeSnapshot){

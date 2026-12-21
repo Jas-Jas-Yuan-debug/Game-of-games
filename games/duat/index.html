@@ -10419,7 +10419,7 @@ function flightPlan(s, tactic, emergency=false) {
   const clearShot = boss.shown && !move &&
     !s.hostile.some(p => Math.hypot(p.x-s.x,p.y-s.y) < 180);
   const preferred = clearShot ? firingRanges[chapter]?.[_0x1758b1] : undefined;
-  const range=preferred ?? [170,370,630][tactic % 3], caution=tactic<3 ? 1 : 2.6;
+  const range=preferred ?? [145,225,315][tactic % 3], caution=tactic<3 ? 1 : 2.6;
   const anchor = target ? bounded(target.x-range,80,1000) : 380;
   // Estimate the target's altitude when a shot crosses its hitbox. Normal
   // boss flight follows chapter-specific waves with an eight-per-second response.
@@ -10513,7 +10513,7 @@ function flightPlan(s, tactic, emergency=false) {
           aimY=bounded(lineY+side*140,65,535);
           cost+=Math.max(0,130-(y-lineY)*side)*4;
         }
-        cost += .29*Math.abs(x-anchor)+.85*Math.max(0,Math.abs(y-aimY)-12);
+        cost += .44*Math.abs(x-anchor)+1.2*Math.max(0,Math.abs(y-aimY)-6);
         if(safe?.x !== undefined) cost += 4 * Math.max(0,Math.abs(x-safe.x)-20);
         if(safe?.y !== undefined) cost += 4 * Math.max(0,Math.abs(y-safe.y)-15);
         let risk=0;
@@ -10600,10 +10600,10 @@ function pilotFlight(dt=1/60) {
   if(!pilot.enabled) return;
   const s=_0x9d0ad3;
   if(s !== pilot.chapter) { pilot.chapter=s; pilot.lastDecision=-1; pilot.lastSteer=-1; }
-  if(s.time-pilot.lastDecision >= .32) {
+  if(s.time-pilot.lastDecision >= .16) {
     pilot.tactic=greedyTactic(duatObservation(s)); pilot.lastDecision=s.time; pilot.decisions++;
   }
-  if(s.time-pilot.lastSteer >= .065) {
+  if(s.time-pilot.lastSteer >= .033) {
     applyFlightPlan(s, flightPlan(s,pilot.tactic)); pilot.lastSteer=s.time;
   }
   // The safety check uses the command that this frame will actually execute.
@@ -10615,14 +10615,15 @@ function pilotMenu() {
   if(!pilot.enabled) return;
   const mode=_0x3dc5d8;
   if(mode==='celebration'){ stopDuat(); return; }
-  if(mode==='paused' || mode==='play' || mode==='loading') return;
+  if(mode==='paused' || mode==='loading') return;
   const dialog=document.getElementById('dialog');
   if(dialog.open) {
-    const patron=dialog.querySelector('.patron-card');
+    const patron=dialog.querySelector('.patron-card input[value="isis"]') || dialog.querySelector('.patron-card');
     if(patron && !dialog.querySelector('input:checked')) patron.click();
     if(patron || dialog.querySelector('.difficulty-card')) dialog.querySelector('.primary:not(:disabled)')?.click();
     return;
   }
+  if(mode==='play') return;
   if(mode==='title'){document.getElementById('begin').click(); return;}
   let action;
   if(mode==='question'){
@@ -10647,7 +10648,7 @@ function wakeDuat() {
   if (!duatInBackground) return;
   const now = performance.now();
   if (now >= duatMenuAt) {
-    duatMenuAt = now + 220;
+    duatMenuAt = now + 150;
     pilotMenu();
   }
   if (!duatInBackground) return;
@@ -10719,7 +10720,7 @@ window.addEventListener('keydown',event=>{
 document.addEventListener('pointerdown',event=>{
   if(pilot.enabled && event.isTrusted && event.target.closest('#touch,#sky')) stopDuat();
 },true);
-setInterval(()=>{if(!duatInBackground)pilotMenu();},220);
+setInterval(()=>{if(!duatInBackground)pilotMenu();},150);
 
 })();
 

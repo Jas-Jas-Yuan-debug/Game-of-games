@@ -16,9 +16,9 @@ Blackline and Hogwarts need HTTP and WebGL 2. A static HTTP or HTTPS host can se
 
 ## Games
 
-- Cosmic Barracuda, Barra-Man V2, and Beyond the Duat retain the original launcher autopilot.
+- Cosmic Barracuda checks more landing routes, Barra-Man V2 adjusts its aim every four simulation ticks, and Beyond the Duat closes the firing gap and picks Isis when no patron is selected.
 - [Barra-Man V3](https://barramanv3.netlify.app/) and [Geography Gold Mine](https://geographygoldminer.netlify.app/) include the Christmas editions and their game files, downloaded December 18, 2026. The Netlify hosting toolbar is omitted.
-- Blackline uses the December 19 desktop game with a web-specific background driving update.
+- Blackline uses the December 19 desktop game with web-specific background driving and racing updates.
 - The December 19 Hogwarts Web Edition opens in Classic. Choose **Graphics → Switch to Godot** for the other renderer. Classic contacts Open-Meteo at startup and every 12 minutes for weather at fixed Shenzhen coordinates. It uses simulated conditions if the service is unavailable. See the [model and software credits](games/hogwarts/credits.txt).
 
 Blackline and Hogwarts share the identical Godot WebAssembly engine in `games/engine`. The launcher opens only the selected game. It defaults to Cosmic Barracuda. Barra-Man V2 loads its challenge music on request and Beyond the Duat loads individual tracks as needed.
@@ -37,14 +37,16 @@ With the local launcher running and the browser tools below installed, run `node
 
 In **Blackline**, press **Enter** for Free Drive or start an event. Press **H** or click **Autopilot** in the cockpit. With **Pilot ON**, switching browser tabs keeps the car driving and saving. Press **H** again or use WASD or the arrow keys to take over. Pausing, leaving the race, running out of supplies and finishing an event still stop the pilot.
 
+In **Sprint** (R) and **Knockout** (K), Blackline drafts behind rivals, spends boost as soon as it has 20% charge and moves out to pass. Braking and drifting are available for steering. Drafting supplies the charge. In all modes the pilot aims for the three racing gates to earn +3 E and a 10-second speed bonus.
+
 For the other games that support autopilot, press **Start autopilot** in the launcher, then **Take control** whenever you want to play.
 
 With autopilot on, you can switch browser tabs. The game keeps playing in the original tab and its title shows **Autopilot** while enabled. Leave that tab open. Selecting a different game in the sidebar closes the current game. The simulation runs in the browser, so sleep, tab suspension or browser resource limits can still slow or stop progress.
 
 The two new pilots are opt-in. They use the normal game clock and save progress in this browser. They also advance game menus and answer in-game quizzes using the games' own answer keys. Those steps are scripted.
 
-- In Barra-Man V3, starting at the title screen starts an Expert run, including secret bosses as they unlock. To choose another difficulty, start a fight yourself before enabling autopilot. The learned policy scores movement and jumps. The pilot simulates candidate inputs on copies of the combat state, prioritizing damage avoidance and then quick clears. It uses unlocked skills and can temporarily equip Aurora armor. **HP lost** totals damage since you enabled the pilot, including hits later healed. Random attacks and taking over a fight in progress can affect results.
-- In Geography Gold Mine, the pilot completes the tutorial and continues through Expert. It keeps mining after quota, prioritizing valuable reachable finds and routes that uncover treasure. Near the deadline it compares the value of trips that fit the remaining time and cart space. It uses ordinary marks, aim nudges and drops. At each outpost it buys Turbo Reel and Wide Grip first, then Strength Potion, Cart Extension, Lift Spring, Storm Winch, Lucky Pouch and Rock Study Guide as stock and earned game coins allow. Optional exhibits remain manual.
+- In Barra-Man V3, starting at the title screen starts an Expert run, including secret bosses as they unlock. To choose another difficulty, start a fight yourself before enabling autopilot. On a fresh run it unlocks Bar Quake before Ice Guard. The learned policy scores movement and jumps. The pilot simulates candidate inputs on copies of the combat state, prioritizing damage avoidance and then quick clears. It uses unlocked skills and can temporarily equip Aurora armor. **HP lost** totals damage since you enabled the pilot, including hits later healed. Random attacks and taking over a fight in progress can affect results.
+- In Geography Gold Mine, the pilot completes the tutorial and continues through Expert. It keeps mining after quota, prioritizing valuable reachable finds and routes that uncover treasure. Near the deadline it compares the value of trips that fit the remaining time and cart space. It tries legal claw nudges for a direct hit before waiting for the swing. At each outpost it buys Turbo Reel and Wide Grip first, then Strength Potion, Cart Extension, Lift Spring, Storm Winch, Lucky Pouch and Rock Study Guide as stock and earned game coins allow. Optional exhibits remain manual.
 
 ### Training and evaluation
 
@@ -59,7 +61,7 @@ Add `--evaluate` to evaluate the installed policy without writing files. The tra
 
 With the local launcher running, use `node training/check.mjs` to test both full campaigns, including taking control and switching games. It uses a separate browser profile and advances the game clock for testing.
 
-Run `node training/background.mjs` with the local server running to check actual tab changes, hidden play and manual takeover. Run `node training/background.mjs 8765 --blackline` to check the Godot race, including two tab switches, WASD takeover and explicit pause. Add `--long` to test driving until the initial 60 E runs out and the car stops at the math pit after about 667 metres. The test launches a separate Chrome profile. Set `CHROME_PATH` for a custom browser location or add `--no-worker` after the port to test the timer fallback.
+Run `node training/background.mjs` with the local server running to check actual tab changes, hidden play and manual takeover. Run `node training/background.mjs 8765 --blackline` to check the Godot race, including two tab switches, WASD takeover and explicit pause. Add `--long` to verify that the car stops at the math pit after using its initial 60 E and any perfect-bend rewards. Use `--boost` instead to check that the pilot earns and activates boost in a hidden Knockout race. The test launches a separate Chrome profile. Set `CHROME_PATH` for a custom browser location or add `--no-worker` after the port to test the timer fallback.
 
 The combat agent trained for 2,200 fights with rewards for damage and victories and penalties for lost health, captures, elapsed time and defeats. Mining used 960 full shifts. The reward counts every haul, including those after quota, with a one-time bonus for meeting the target, a mineral variety bonus and penalties for elapsed time and missed quotas. Each validation run tests ten episodes per boss or mine. Combat evaluation uses previously earned skills for each stage, reports cumulative damage separately from end health and measures combat time without menus. The mining evaluation includes representative gear after the first stage. Positive combat scores show health remaining and positive mining scores show total haul. Losses show remaining boss health or partial haul as negative numbers.
 

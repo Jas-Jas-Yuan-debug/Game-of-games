@@ -12,13 +12,23 @@ battlePilot = arcadePilot('barramanv3', enabled => {
   clearControls();
   if (!enabled) return;
   if (mode === 'title') {
-    const next = bosses.findIndex(b => canChallenge(b) && !records[b.id]?.levels?.includes(expertKey));
+    const next = nextBattle(expertKey);
     selectBoss(Math.max(0, next));
     const expert = overlay.querySelector('input[value="expert"]');
     if (expert) expert.checked = true;
   }
   if (mode === 'paused' && !modals.some(d => d.open)) pause();
 }, advanceBattle);
+
+// Unlock Bar Quake before Ice Guard. Keep a manually selected fight in progress.
+function nextBattle(level) {
+  for (const slot of bosses.keys()) {
+    const i=slot===2 ? 3 : slot===3 ? 2 : slot;
+    const b = bosses[i];
+    if (canChallenge(b) && !records[b.id]?.levels?.includes(b.secret ? expertKey : level)) return i;
+  }
+  return -1;
+}
 
 function battleMenu(dt) {
   if (mode === 'paused') return;
@@ -52,7 +62,7 @@ function battleMenu(dt) {
     if (shieldDone) $('begin-frenzy').click();
     else overlay.querySelector('[data-answer="'+bosses[selected].correct+'"]').click();
   } else if (mode === 'win') {
-    const next = bosses.findIndex(b => canChallenge(b) && !records[b.id]?.levels?.includes(b.secret ? expertKey : selectedDifficulty));
+    const next = nextBattle(selectedDifficulty);
     if (next < 0 || !selectBoss(next)) battlePilot.stop();
   }
 }
@@ -158,7 +168,10 @@ function planCombat() {
   const row=battleQ[pilotState(target)];
   const face=target.x<player.x?-1:1;
   const pref=pilotBestAction(row);
-  const horizon=boss.pilots ? 116 : 92;
+  // Reassess short attack runs sooner on regular opponents. Keep the
+  // longer safety forecast for overlapping patterns and secret fights.
+  const design=bosses[selected];
+  const horizon=boss.pilots ? 116 : (design.secret || design.ultimate) ? 92 : 78;
   const classic=equippedArmor==='classic';
   const options=[];
   // Move inputs last one short segment. Jump and dash are press edges.
