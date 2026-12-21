@@ -1729,7 +1729,7 @@
 
   function mineState() {
     const tight = (run.quota - run.haul) / Math.max(1,freeSlots()) >= 34;
-    return run.stage * 4 + Number(tight) * 2 + Number(run.haul >= .55 * run.quota);
+    return run.stage * 4 + Number(tight || freeSlots()<=3) * 2 + Number(targetMet());
   }
 
   function preview(angle) {
@@ -1752,9 +1752,12 @@
 
   function choosePlan(action) {
     const choices = [];
-    const need = run.quota-run.haul;
+    const budget = run.remaining/1000;
+    const blocked = new Map();
+    const slots = freeSlots();
     for (const item of objects.values()) {
       if (!canCatch(item)) continue;
+      const blockers = new Set();
       const spot = markPosition(item);
       const dx = spot.x-pivot.x, dy = spot.y-pivot.y;
       const center = Math.atan2(dx,dy);
@@ -1763,50 +1766,75 @@
         const angle = center + offset*span;
         if (Math.abs(angle) > maxAngle) continue;
         const hit = preview(angle);
-        if (hit?.item !== item) continue;
+        if (hit?.item !== item) {
+          if (hit?.item) blockers.add(hit.item);
+          continue;
+        }
         const value = haulValue(item);
         const cost = tripCost(item,angle,hit.distance);
         const moving = carriers.has(item.id);
         // The Q action sets the risk and per-drop overhead of the route search.
         const time = cost + [.18,0,moving ? .45 : 0,.06+Math.abs(offset)*.45][action];
-        choices.push({item,angle,value,time,age:0});
+        if (cost + .07 <= budget) {
+          choices.push({item,angle,value,time,cost,age:0});
+        }
+        blockers.clear();
         break;
       }
+      for (const obstacle of blockers) {
+        blocked.set(obstacle,Math.max(blocked.get(obstacle) || 0,haulValue(item)));
+      }
     }
-    // Minimum estimated time to quota, respecting cart capacity and taking
-    // each find at most once. Recompute after every drop when paths open.
-    choices.sort((a,b)=>Math.min(need,b.value)/b.time-Math.min(need,a.value)/a.time);
-    // Take valuable finds on the far side before the first two sales
-    // bring up the lava. Keep the last cart space for the cooled shelf.
+
+    // A valuable pocket may require a cheaper first haul. Only spend that
+    // space if there is room and time to bring back both finds.
+    for (const choice of choices) {
+      const {item,value,cost} = choice;
+      choice.priority = value;
+      if (slots < 2 || budget < cost+2) continue;
+      const pocket = stage().deposits.find(d=>d.revealBy===item.id && !gone(d.id));
+      const reward = pocket ? (pocket.value ?? Math.round(specimens[pocket.type].value *
+        sizes[pocket.size || 'standard'].value)) : 0;
+      const behind = Math.max(reward,blocked.get(item) || 0);
+      // Q-learning selects how strongly to favour opening a blocked route.
+      if (behind > value) choice.priority += (behind-value)*[.35,.5,.6,.7][action];
+    }
+    choices.sort((a,b)=>b.priority-a.priority || b.value-a.value || a.time-b.time);
+    const useful = choices.filter(c=>c.priority>0);
+    if (!useful.length) return null;
     if (stage().hazard==='lava' && run.phase==='stable') {
-      const buried=choices.filter(c=>c.value>=32 && hazards.contact(stage().pool,pivot,c.angle,fieldScaleX)<Math.hypot(c.item.x-pivot.x,c.item.y-pivot.y));
-      if (buried.length) return buried[0];
+      // Collect valuables on the far side before the second sale seals it.
+      const buried=useful.find(c=>c.value>=32 && hazards.contact(stage().pool,pivot,c.angle,fieldScaleX)<Math.hypot(c.item.x-pivot.x,c.item.y-pivot.y));
+      if (buried) return buried;
     }
-    const slots=Math.min(freeSlots(), choices.length);
-    const routes=Array.from({length:slots+1},()=>new Map());
+    if (run.phase==='hot' && run.coolAt>2000 && slots<=3 && useful[0].priority<32) return null;
+
+    // Normally there is ample time to fill the cart. Near the deadline,
+    // compare combinations by total haul within both time and slot limits.
+    const count = Math.min(slots,useful.length);
+    if (useful.slice(0,count).reduce((t,c)=>t+c.cost,0)+.07<=budget) return useful[0];
+    const routes=Array.from({length:count+1},()=>new Map());
     routes[0].set(0,{time:0});
     let best;
-    for (const choice of choices) {
+    for (const choice of useful) {
       if (!choice.value) continue;
-      for (let n=slots;n>0;n--) {
+      for (let n=count;n>0;n--) {
         for (const [haul,path] of routes[n-1]) {
-          const time=path.time+choice.time;
-          if (best && time>=best.time) continue;
+          const time=path.time+choice.cost;
           const sum=haul+choice.value;
-          const first=path.first || choice;
-          if (sum>=need) best={time,first};
-          else if (time<(routes[n].get(sum)?.time ?? Infinity)) routes[n].set(sum,{time,first});
+          if (time+.07>budget || time>=(routes[n].get(sum)?.time ?? Infinity)) continue;
+          const route={time,sum,first:path.first || choice};
+          routes[n].set(sum,route);
+          if (!best || sum>best.sum || (sum===best.sum && time<best.time)) best=route;
         }
       }
     }
-    if (best) return best.first;
-    if (run.phase==='hot' && freeSlots()<=2 && run.coolAt>0) return null;
-    return choices.find(c=>c.value*freeSlots()>=need) || choices[0];
+    return best?.first || null;
   }
 
   function pilotCast(delta, action) {
-    if (!canAim() || targetMet()) return;
-    if (!plan || plan.age > .32 || !objects.has(plan.item.id)) {
+    if (!canAim()) return;
+    if (!plan || plan.age > .32 || objects.get(plan.item.id)!==plan.item) {
       if (action === undefined) {
         const row = mineQ[mineState()];
         action = row.indexOf(Math.max(...row));
@@ -1819,6 +1847,10 @@
     // Use whole, legal taps. Let the natural swing cover the final fraction.
     for (let taps=0;taps<32 && Math.abs(plan.angle-claw.angle)>.045;taps++) {
       nudge(Math.sign(plan.angle-claw.angle),false);
+    }
+    if (plan.cost + .035 > run.remaining/1000) {
+      plan = null;
+      return;
     }
     if (preview(claw.angle)?.item === plan.item) {
       cast();
@@ -1841,10 +1873,12 @@
     if (document.querySelector('dialog[open]')) return;
     if (scene==='mine') {
       if (shiftOver()) roundAction();
-      else if (targetMet() && canAim()) next();
+      // Reaching the quota unlocks departure, but does not end the shift.
+      else if (targetMet() && canAim() && !objects.size && run.phase!=='hot') next();
     } else if (scene==='shop') {
       // Only the expedition's earned coins. buy checks stock and affordability.
-      for (const id of ['potion','reel','spring','winch','grip']) buy(id);
+      // Pack the two single-shift claw upgrades before permanent purchases.
+      for (const id of ['reel','grip','potion','cart','spring','winch','pouch','study']) buy(id);
       descend();
     } else if (scene==='finish' && !run.bonusRoute && progress.cleared(graduation)) {
       enterExpert();

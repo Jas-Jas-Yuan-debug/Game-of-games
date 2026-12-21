@@ -65,6 +65,7 @@ try {
     console.log('HP losses by encounter',hit.map(r=>[r.id,+r.loss.toFixed(2)]));
     console.log('Mean combat seconds',(results.reduce((sum,r)=>sum+r.seconds,0)/results.length).toFixed(2));
   }
+  if(!battle) console.log('Full carts',results.filter(r=>r.full).length,'/',results.length);
   console.log('Validation wins',results.filter(r=>r.win).length,'/',results.length);
   for(let i=0;i<count;i++) console.log(i,results.filter(r=>r.id===i).map(r=>r.score).join(' '));
 }finally{await browser.close()}

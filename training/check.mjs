@@ -55,6 +55,21 @@ async function checkGame(id) {
     WinterArt.updateBossPose=()=>{};
     Soundtrack.tick=()=>{};
   });
+  if(!battle) await frame.evaluate(()=>{
+    // Observe real expedition saves without granting the pilot any gear.
+    const {save}=expeditionProgress;
+    window.shifts={};
+    expeditionProgress.save=run=>{
+      save(run);
+      if(run.screen!=='mine')return;
+      const shift=shifts[run.stage]??={};
+      if(run.haul>=run.quota)shift.atQuota??=run.sold.length;
+      Object.assign(shift,{
+        haul:run.haul,slots:run.slots,sold:run.sold.length,cart:run.cart,
+        gear:[...run.mineGear],coins:run.coins,quota:run.quota
+      });
+    };
+  });
   const toggle=async on=>{
     await page.click('#pilot');
     await page.waitForSelector('#pilot[aria-pressed="'+on+'"]',{timeout:5000});
@@ -84,6 +99,16 @@ async function checkGame(id) {
       return [run?.stage,run?.screen];
     }));
     assert.deepEqual(stages,[[9,'finish'],[11,'finish']]);
+    const shifts=await frame.evaluate(()=>Object.values(window.shifts));
+    assert.equal(shifts.length,12);
+    assert(shifts[0].sold>shifts[0].atQuota,'Stopped at the first quota');
+    for(const [i,shift] of shifts.entries()){
+      assert(shift.coins>=0 && shift.haul>=shift.quota);
+      assert.equal(shift.sold,shift.slots,'Cart left early in mine '+i);
+      if(i>0) assert(shift.gear.includes('reel') && shift.gear.includes('grip'));
+    }
+    assert.equal(shifts.at(-1).cart,3);
+    console.log('Full carts',shifts.length,'total haul',shifts.reduce((sum,r)=>sum+r.haul,0));
   }
   await page.click('[data-game="cosmic"]');
   await page.waitForSelector('#pilot:enabled');
