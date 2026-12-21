@@ -154,7 +154,7 @@ const assetVersions = {
   "games/barramanv3/audio/spear-of-justice.mp3": "9100a65f7280bc441788",
   "games/barramanv3/audio/spider-dance.m4a": "1cef35b537a4cb1bf75d",
   "games/blackline/favicon.png": "907d7abb2a829a538f35",
-  "games/blackline/index.pck": "192de8636b3424845667",
+  "games/blackline/index.pck": "5a63788c43906d38c2c3",
   "games/blackline/index.png": "3cb4495c0b98dfbe4b66",
   "games/duat/assets/aaru-sunrise.webp": "b25211f3f55f3bcb5e16",
   "games/duat/assets/aaru.webp": "1caed159b3e4c770cc44",

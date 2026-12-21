@@ -14,7 +14,7 @@ const chrome=process.env.CHROME_PATH || (process.platform==='darwin'
   ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const profile=await mkdtemp(join(tmpdir(),'arcade-background-'));
 const browser=spawn(chrome,[
-  '--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions',
+  '--headless=new','--enable-unsafe-swiftshader','--no-first-run','--no-default-browser-check','--disable-extensions',
   '--mute-audio','--user-data-dir='+profile,'--remote-debugging-pipe','about:blank'
 ],{stdio:['ignore','ignore','ignore','pipe','pipe']});
 let id=0, buffer='';
@@ -56,21 +56,115 @@ async function open(game) {
     }
     throw Error(game+' timed out waiting for '+expression);
   }
+  async function key(key,code,windowsVirtualKeyCode){
+    for(const type of ['keyDown','keyUp']){
+      await send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode},sessionId);
+      await wait(120);
+    }
+  }
+  const activate=()=>send('Target.activateTarget',{targetId});
+  async function configureClock(){
+    if(process.argv.includes('--no-worker'))await read('frames[0].Worker=undefined');
+  }
+  if(game==='blackline'){
+    await until("frames[0]?.document.getElementById('canvas') && !frames[0].document.getElementById('status')");
+    await read("frames[0].document.querySelector('canvas').focus()");
+    await configureClock();
+    await wait(1400);
+    return {read,until,key,activate};
+  }
   const toggle=async on=>{
     await read("document.querySelector('#pilot').click()");
     await until("document.querySelector('#pilot').getAttribute('aria-pressed')==='"+on+"'");
   };
   await until("!!document.querySelector('#pilot:enabled')");
-  if(process.argv.includes('--no-worker')){
-    await read('frames[0].Worker=undefined');
-  }
+  await configureClock();
   await toggle(true);
   await until("document.title.startsWith('Autopilot')");
-  return {read,until,toggle,activate:()=>send('Target.activateTarget',{targetId})};
+  return {read,until,toggle,activate};
+}
+
+async function checkBlackline(){
+  const race=await open('blackline');
+  const save="JSON.parse(localStorage.getItem('blackline.run.v1'))";
+  const progress=()=>race.read("(({page,distance_m,speed,energy,generation})=>({page,distance_m,speed,energy,generation}))("+save+")");
+  await race.key('Enter','Enter',13);
+  await race.until(save+"?.page==='race'");
+  await race.key('h','KeyH',72);
+  const pilotOn="document.title.startsWith('Autopilot')";
+  await race.until(pilotOn);
+  await race.until(save+'.distance_m > 1');
+  const before=await progress();
+  console.log('Driving',before);
+  const other=await send('Target.createTarget',{url:'about:blank'});
+  const hidden='document.hidden && frames[0].document.hidden';
+  await race.until(hidden);
+  const duration=process.argv.includes('--no-worker') ? 5000 : 3700;
+  const long=process.argv.includes('--long');
+  await wait(long ? 25000 : duration);
+  const after=await progress();
+  console.log('Background',after);
+  assert(await race.read(hidden));
+  assert(after.distance_m>before.distance_m+20);
+  assert(after.generation>=before.generation+2);
+  if(long){
+    // A new Free Drive starts with 60 E and consumes 0.09 E per metre.
+    assert.equal(after.page,'pit');
+    assert.equal(after.energy,0);
+    assert.equal(after.speed,0);
+    assert(Math.abs(after.distance_m-60/.09)<3);
+    assert.equal(await race.read(pilotOn),false);
+    await wait(1500);
+    assert.deepEqual(await progress(),after);
+    console.log('Background drive stopped at the energy limit.');
+    return;
+  }
+  assert.equal(after.page,'race');
+  await race.activate();
+  await race.until('!document.hidden');
+  await race.until(save+'.distance_m > '+after.distance_m);
+  assert(await race.read(pilotOn));
+  await race.key('w','KeyW',87);
+  await race.until('!'+pilotOn);
+  await send('Target.activateTarget',other);
+  await race.until(hidden);
+  // Some platforms suspend frames without sending a Godot focus event.
+  await wait(250);
+  const paused=await progress();
+  await wait(2400);
+  assert(await race.read(hidden));
+  assert.equal((await progress()).distance_m,paused.distance_m);
+  await race.activate();
+  await race.until('!document.hidden');
+  if(paused.page==='pause')await race.key('Enter','Enter',13);
+  await race.key('h','KeyH',72);
+  await race.until(pilotOn);
+  await send('Target.activateTarget',other);
+  await race.until(hidden);
+  await race.until(save+'.distance_m > '+(paused.distance_m+10));
+  await race.activate();
+  await race.until('!document.hidden');
+  await race.key('Escape','Escape',27);
+  await race.until(save+".page==='pause'");
+  await race.until('!'+pilotOn);
+  console.log('Manual takeover, pilot restart and explicit pause passed.');
 }
 
 try {
   await once(browser,'spawn');
+  if(process.argv.includes('--blackline')){
+    await checkBlackline();
+  } else await checkClassic();
+} finally {
+  if(browser.pid && browser.exitCode===null){
+    const exit=once(browser,'exit');
+    browser.kill();
+    await exit;
+  }
+  await rm(profile,{recursive:true,force:true,maxRetries:4});
+}
+
+async function checkClassic(){
   const battle=await open('barramanv3');
   await battle.until("frames[0].eval('mode')==='fight'");
   const mine=await open('geographygoldminer');
@@ -98,11 +192,4 @@ try {
   await wait(1500);
   assert.deepEqual(await mine.read(saved),paused);
   console.log('Hidden battle, tutorial, mining and manual takeover passed.');
-} finally {
-  if(browser.pid && browser.exitCode===null){
-    const exit=once(browser,'exit');
-    browser.kill();
-    await exit;
-  }
-  await rm(profile,{recursive:true,force:true,maxRetries:4});
 }
