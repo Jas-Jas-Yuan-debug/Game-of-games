@@ -35,7 +35,9 @@ With the local launcher running and the browser tools below installed, run `node
 
 ## Autopilot
 
-Press **Start autopilot** in the launcher, then **Take control** whenever you want to play. The two new pilots are opt-in. They use the normal game clock and save progress in this browser. They also advance game menus and answer in-game quizzes using the games' own answer keys. Those steps are scripted.
+Press **Start autopilot** in the launcher, then **Take control** whenever you want to play. With autopilot on, you can switch browser tabs. The game keeps playing in the original tab and its title shows **Autopilot** while enabled. Leave that tab open. Selecting a different game in the sidebar closes the current game. The simulation runs in the browser, so sleep, tab suspension or browser resource limits can still slow or stop progress.
+
+The two new pilots are opt-in. They use the normal game clock and save progress in this browser. They also advance game menus and answer in-game quizzes using the games' own answer keys. Those steps are scripted.
 
 - In Barra-Man V3, starting at the title screen starts an Expert run, including secret bosses as they unlock. To choose another difficulty, start a fight yourself before enabling autopilot. The learned policy scores movement and jumps. The pilot simulates candidate inputs on copies of the combat state, prioritizing damage avoidance and then quick clears. It uses unlocked skills and can temporarily equip Aurora armor. **HP lost** totals damage since you enabled the pilot, including hits later healed. Random attacks and taking over a fight in progress can affect results.
 - In Geography Gold Mine, the pilot starts or resumes the expedition, plays the tutorial and continues to the Expert mines. Its learned policy sets the risk and time estimates for a search over reachable hauls. The pilot checks cart capacity, predicts travel through sand and water, and uses ordinary marks, aim nudges and drops. It spends earned game coins at supply stops on Strength Potions, Turbo Reels, Lift Spring, Storm Winch and Wide Grip. Optional exhibits remain manual.
@@ -52,6 +54,8 @@ node training/train.mjs geographygoldminer
 Add `--evaluate` to evaluate the installed policy without writing files. The trainer runs the actual game logic in a disposable headless browser with accelerated simulation time, rendering and audio suppressed. It uses epsilon-greedy tabular Q-learning with a 0.92 discount factor. Training fixtures start individual encounters directly. The validation seed is separate from training.
 
 With the local launcher running, use `node training/check.mjs` to test both full campaigns, including taking control and switching games. It uses a separate browser profile and advances the game clock for testing.
+
+Run `node training/background.mjs` with the local server running to check actual tab changes, hidden play and manual takeover. The test launches a separate Chrome profile. Set `CHROME_PATH` for a custom browser location or add `--no-worker` after the port to test the timer fallback.
 
 The combat agent trained for 2,200 fights with rewards for damage and victories and penalties for lost health, captures, elapsed time and defeats. Mining used 960 shifts with rewards for haul, mineral variety and meeting quota, and penalties for elapsed time and missed quotas. Each validation run tests ten episodes per boss or mine. Combat evaluation uses previously earned skills for each stage, reports cumulative damage separately from end health and measures combat time without menus. The mining evaluation includes representative gear after the first stage. Positive combat scores show health remaining and positive mining scores show seconds used. Losses show remaining boss health or partial haul as negative numbers.
 

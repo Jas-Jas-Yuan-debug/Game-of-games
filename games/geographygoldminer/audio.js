@@ -43,8 +43,17 @@
     time: [[344, 0, .17, 'sine', .11], [229, .14, .32, 'triangle', .1]],
   };
 
+  // Avoid downloading new tracks for stages reached by a hidden pilot.
+  let backgroundPilot = false;
+  function setBackgroundPilot(value) {
+    if (value === backgroundPilot) return;
+    backgroundPilot = value;
+    if (value) background.pause();
+    else startTrack();
+  }
+
   function startTrack() {
-    if (!enabled || !started || exhibitPlayback) return;
+    if (backgroundPilot || !enabled || !started || exhibitPlayback) return;
     if (background.getAttribute('src') !== track) background.src = track;
     else if (!background.paused) return;
     background.play().catch(() => { /* Playback can wait for another user gesture. */ });
@@ -99,7 +108,7 @@
 
   function activate() {
     started = true;
-    if (enabled && window.AudioContext) {
+    if (!backgroundPilot && enabled && window.AudioContext) {
       context ||= new AudioContext();
       if (context.state !== 'running') context.resume().catch(() => {});
     }
@@ -118,7 +127,7 @@
   }
 
   function playCue(key) {
-    if (!enabled || !context || context.state !== 'running') return;
+    if (backgroundPilot || !enabled || !context || context.state !== 'running') return;
     const current = context.currentTime;
     for (const [frequency, offset, duration, type, amplitude, endFrequency] of cues[key]) {
       const start = current + offset;
@@ -139,5 +148,5 @@
   const soundtrack = {
     duration: soundtrackDuration, play: playSoundtrack, stop: stopSoundtrack, position: soundtrackPosition,
   };
-  window.mineAudio = { activate, pick, toggle, playCue, soundtrack, isEnabled: () => enabled };
+  window.mineAudio = { setBackgroundPilot, activate, pick, toggle, playCue, soundtrack, isEnabled: () => enabled };
 })();

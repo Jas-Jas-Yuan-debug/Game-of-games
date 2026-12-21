@@ -95,6 +95,7 @@
     if (event.origin !== window.origin || event.source !== game.firstElementChild?.contentWindow ||
         event.data?.type !== 'arcade-pilot-state' || event.data.game !== active) return;
     const on = event.data.state === 'on';
+    document.title = on ? 'Autopilot · ' + document.getElementById('current').textContent : 'Game of Games';
     pilotButton.disabled = false;
     pilotButton.setAttribute('aria-pressed', String(on));
     pilotButton.textContent = event.data.state === 'error' ? 'Retry autopilot' : on ? 'Take control' : 'Start autopilot';
@@ -142,6 +143,7 @@
     }
     if (active && location.protocol !== 'file:') history.replaceState(null, '', '#' + name);
     active = name;
+    document.title = 'Game of Games';
     document.getElementById('current').textContent = button.textContent;
     for (const selector of selectors) {
       selector.setAttribute('aria-pressed', String(selector === button));

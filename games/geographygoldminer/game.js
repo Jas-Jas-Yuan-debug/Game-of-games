@@ -89,6 +89,10 @@
   let cheerTimer = 0;
   let stampTimer = 0;
   let coolingSeconds = null;
+  // Input handlers and the countdown use the same time as the moving claw,
+  // even when several steps run together after a delayed background wakeup.
+  let stepTime = null;
+  const mineNow = () => stepTime ?? performance.now();
   let clockAt = null;
   let clockSecond = -1;
   let mineFrame = null;
@@ -119,7 +123,7 @@
   function modeName() { return run.bonusRoute ? 'Expert' : run.difficulty === 'expert' ? 'Hard' : run.difficulty === 'classic' ? 'Classic' : 'Normal'; }
   function targetMet() { return run.haul >= run.quota; }
   function active() {
-    return scene === 'mine' && !shiftOver() && !element('guide').open && !element('survey-map').open && !quiz.isOpen() && !document.hidden;
+    return scene === 'mine' && !shiftOver() && !element('guide').open && !element('survey-map').open && !quiz.isOpen() && (!document.hidden || minePilot.enabled);
   }
   function canAim() { return active() && claw.mode === 'aim'; }
   function canBlow() { return active() && claw.grabbed && run.pipes > 0; }
@@ -221,7 +225,7 @@
   }
 
   function syncMineLoop() {
-    if (active()) {
+    if (!document.hidden && active()) {
       if (mineFrame === null) mineFrame = requestAnimationFrame(frame);
     } else {
       if (mineFrame !== null) cancelAnimationFrame(mineFrame);
@@ -320,7 +324,7 @@
 
   function showHome() {
     if (scene === 'mine') {
-      tickClock(performance.now());
+      tickClock(mineNow());
       clockAt = null;
       save();
     }
@@ -910,7 +914,7 @@
         'Tap a find to check its value. Drop when its ring turns green for a wallet bonus.');
     clockSecond = -1;
     renderClock();
-    clockAt = performance.now();
+    clockAt = mineNow();
     if (shiftOver()) endRound();
     else save();
     syncMineLoop();
@@ -942,7 +946,7 @@
   }
 
   function cast() {
-    tickClock(performance.now());
+    tickClock(mineNow());
     if (!canAim() || !hasCatchableFind()) return;
     claw.mode = 'cast';
     claw.markedId = claw.target?.id ?? null;
@@ -1039,7 +1043,7 @@
   }
 
   function blow() {
-    tickClock(performance.now());
+    tickClock(mineNow());
     if (!canBlow()) return;
     const item = claw.grabbed;
     const tip = point(claw.length + 26);
@@ -1241,7 +1245,7 @@
     monitorHazards();
     const elapsed = elapsedSeconds();
     updateEncounter(elapsed);
-    drawGeology(run.phase, stage(), elapsed, encounter, geologyPhaseAt === null ? Infinity : elapsed - geologyPhaseAt);
+    if (!document.hidden) drawGeology(run.phase, stage(), elapsed, encounter, geologyPhaseAt === null ? Infinity : elapsed - geologyPhaseAt);
     moveRockfalls(elapsed);
     moveCarriers();
     placeLabels(elapsed);
@@ -1292,7 +1296,7 @@
     }
     clawInWater = submerged;
     visitors.update(elapsed);
-    drawClaw(delta);
+    if (!document.hidden) drawClaw(delta);
   }
 
   function endRound() {
@@ -1329,7 +1333,7 @@
   }
 
   function next() {
-    tickClock(performance.now());
+    tickClock(mineNow());
     if (scene !== 'mine' || quiz.isOpen() || (!canAim() && claw.mode !== 'done') || !targetMet()) return;
     const id = stage().id;
     if (progress.quizPassed(run, 'mines', id)) {
@@ -1506,7 +1510,7 @@
 
   function openBook(section) {
     if (scene === 'mine') {
-      tickClock(performance.now());
+      tickClock(mineNow());
       clockAt = null;
       save();
     }
@@ -1528,13 +1532,13 @@
   element('inspect-discovery').addEventListener('click', () => openBook('fossils'));
   element('guide').addEventListener('close', () => {
     if (scene !== 'mine') return;
-    clockAt = performance.now();
+    clockAt = mineNow();
     syncMineLoop();
     syncControls();
   });
   element('field-quiz').addEventListener('close', () => {
     if (scene !== 'mine') return;
-    clockAt = performance.now();
+    clockAt = mineNow();
     syncMineLoop();
     scoreBoard();
     syncControls();
@@ -1611,6 +1615,7 @@
   });
 
   document.addEventListener('visibilitychange', () => {
+    sound.setBackgroundPilot(document.hidden && minePilot.enabled);
     clockAt = null;
     syncMineLoop();
     if (scene === 'mine') syncControls();
@@ -1624,7 +1629,7 @@
     const now=scene==='mine',next=scene==='shop';
     if(now){
       if(!active())return;
-      tickClock(performance.now());
+      tickClock(mineNow());
       if(shiftOver())return;
       clockAt=null;
       save();
@@ -1666,7 +1671,7 @@
   }
   survey.addEventListener('close',()=>{
     if(scene!=='mine')return;
-    clockAt=performance.now();syncControls();syncMineLoop();
+    clockAt=mineNow();syncControls();syncMineLoop();
   });
   element('survey-next').onclick=()=>scout(run.stage+1);
   element('pause-mine').onclick=()=>scout(run.stage);
@@ -1704,9 +1709,22 @@
   let plan = null, menuFrame;
   const minePilot = typeof mineQ === 'undefined' || !window.arcadePilot ? {enabled:false} : arcadePilot('geographygoldminer', enabled => {
     plan = null;
+    if (enabled && document.hidden) sound.setBackgroundPilot(true);
     cancelAnimationFrame(menuFrame);
     if (enabled) menuFrame=requestAnimationFrame(menuTick);
     if (enabled && scene === 'home' && !document.querySelector('dialog[open]')) enter();
+  }, (delta, now) => {
+    stepTime = now;
+    // The worker drops long sleep gaps. Do not charge them to the mine timer.
+    if (clockAt !== null) clockAt = Math.max(clockAt, now - delta * 1000);
+    try {
+      pilotMenu();
+      if (!minePilot.enabled) return;
+      if (element('tutorial').open) tutorial.advancePractice(delta);
+      else if (active()) playFrame(delta, now);
+    } finally {
+      stepTime = null;
+    }
   });
 
   function mineState() {
@@ -1809,7 +1827,7 @@
   }
 
   function pilotMenu() {
-    if (!minePilot.enabled || document.hidden) return;
+    if (!minePilot.enabled) return;
     if (quiz.isOpen()) return quiz.pilotStep();
     if (element('tutorial').open) {
       if (!element('tutorial-next').disabled) element('tutorial-next').click();
@@ -1835,7 +1853,7 @@
   // Run menu actions only while the pilot is active, including outside the mine loop.
   function menuTick() {
     if (!minePilot.enabled) return;
-    pilotMenu();
+    if (!document.hidden) pilotMenu();
     if (minePilot.enabled) menuFrame=requestAnimationFrame(menuTick);
   }
 

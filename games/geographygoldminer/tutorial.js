@@ -180,8 +180,10 @@
     if (!dialog.open || activeStep() !== 'haul') return;
     const delta = previousTime ? Math.min(.05,(now - previousTime) / 1000) : 0;
     previousTime = now;
-    moveClaw(delta);
-    draw(delta);
+    if (!document.hidden) {
+      moveClaw(delta);
+      draw(delta);
+    }
     frame = requestAnimationFrame(animate);
   }
 
@@ -305,5 +307,9 @@
     lesson = null;
   });
 
-  window.expeditionTutorial = { open };
+  function advancePractice(delta) {
+    if (dialog.open && activeStep() === 'haul') moveClaw(delta);
+  }
+  document.addEventListener('visibilitychange', () => { previousTime = undefined; });
+  window.expeditionTutorial = { open, advancePractice };
 })();

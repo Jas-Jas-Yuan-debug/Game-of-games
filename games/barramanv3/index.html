@@ -6426,10 +6426,16 @@ function renderArena(charging) {
 
 let frozenFrame = false;
 function frame(timestamp) {
-  const active = !document.hidden && (mode==='fight'||mode==='frenzy') && !modals.some(d=>d.open);
+  requestAnimationFrame(frame);
+  if (document.hidden) return;
+  const active = (mode==='fight'||mode==='frenzy') && !modals.some(d=>d.open);
   sampleBudget(timestamp-lastFrame,active);
   const dt = lastFrame ? Math.min((timestamp-lastFrame)/1000,1/30) : 0;
   lastFrame = timestamp;
+  advanceBattle(dt);
+}
+
+function advanceBattle(dt) {
   if (battlePilot.enabled) battleMenu(dt);
   const dialog = modals.find(el => el.open);
   // A zero-time first frame must not consume a jump before physics advances.
@@ -6446,6 +6452,7 @@ function frame(timestamp) {
     if (mode === 'fight' && !dialog && dt > 0) updateFight(dt);
     updateEffects(dt);
   }
+  if (document.hidden) return;
   if ($('victory-review').open) tickSkillDemo(dt);
   const charging = hazards.some(h => h.kind === 'charge' && h.life > 0 && h.warn <= 0);
   if (!dialog && (mode === 'fight' || mode === 'frenzy') && !boss.pilots && (!boss.grab || boss.grab.phase === 'recover')) {
@@ -6457,7 +6464,6 @@ function frame(timestamp) {
   const frozen = dialog || mode==='paused' || mode==='grab' || mode==='quiz';
   if (mode !== 'title' && !$('victory-review').open && (!frozen || !frozenFrame)) render(charging);
   frozenFrame=!!frozen;
-  requestAnimationFrame(frame);
 }
 
 function resetStick() {
@@ -6571,11 +6577,14 @@ window.addEventListener('resize',viewportChanged);
 touchDevice.addEventListener('change',viewportChanged);
 landscape.addEventListener('change',viewportChanged);
 window.addEventListener('blur', () => {
+  if (battlePilot.enabled) return;
   clearControls();
   if (mode === 'fight' || mode === 'frenzy') pause();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (mode === 'fight' || mode === 'frenzy')) pause();
+  lastFrame = 0;
+  frozenFrame = false;
+  if (document.hidden && !battlePilot.enabled && (mode === 'fight' || mode === 'frenzy')) pause();
 });
 
 let codeBuffer = '';

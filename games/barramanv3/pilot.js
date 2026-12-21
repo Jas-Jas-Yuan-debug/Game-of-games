@@ -18,10 +18,10 @@ battlePilot = arcadePilot('barramanv3', enabled => {
     if (expert) expert.checked = true;
   }
   if (mode === 'paused' && !modals.some(d => d.open)) pause();
-});
+}, advanceBattle);
 
 function battleMenu(dt) {
-  if (document.hidden || mode === 'paused') return;
+  if (mode === 'paused') return;
   if (mode === 'title') return battlePilot.stop();
   const label=' · HP lost '+Number(pilotLoss.toFixed(2));
   if ($('pilot-loss').textContent !== label) $('pilot-loss').textContent=label;
