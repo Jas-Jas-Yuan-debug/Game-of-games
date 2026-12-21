@@ -1,24 +1,24 @@
 --- a/race.gd
 +++ b/race.gd
-@@ -294,0 +295,3 @@
+@@ -325,0 +326,3 @@
 +var pilot_callback: JavaScriptObject
 +var web_document: JavaScriptObject
 +var web_window: JavaScriptObject
-@@ -344 +347,5 @@
+@@ -375 +378,5 @@
 -		JavaScriptBridge.get_interface("window").addEventListener("pagehide",leave_callback)
 +		web_window=JavaScriptBridge.get_interface("window")
 +		web_window.addEventListener("pagehide",leave_callback)
 +		if web_window.blacklinePilot != null:
 +			web_document=JavaScriptBridge.get_interface("document")
 +			pilot_callback=JavaScriptBridge.create_callback(background_drive)
-@@ -780,2 +787,4 @@
+@@ -813,2 +820,4 @@
 -		if page=="race": open_page("pause")
 -		else: save_run()
 +		if page=="race" and not (autopilot and pilot_callback != null):
 +			open_page("pause")
 +		else:
 +			save_run()
-@@ -783,0 +793,12 @@
+@@ -816,0 +826,12 @@
 +# Background wakeups advance the same steering, physics, supplies and events.
 +# Keep rendering and keyboard input on the visible Godot loop only.
 +func background_drive(args):
@@ -31,27 +31,60 @@
 +		save_run()
 +		save_clock=0.0
 +
-@@ -784,0 +806 @@
+@@ -817,0 +839 @@
 +	if autopilot and web_document != null and web_document.hidden: return
-@@ -879,0 +902,2 @@
+@@ -913,0 +936,2 @@
 +	if pilot_callback != null:
 +		web_window.blacklinePilot(pilot_callback if enabled else null)
 --- a/pilot.gd
 +++ b/pilot.gd
-@@ -10,0 +11,3 @@
+@@ -6,0 +7 @@
++var last_draft=-INF
+@@ -10,0 +12,3 @@
 +	var arc=g.turn(g.stage)
 +	# Cut across the middle gate, then unwind for the exit gate.
 +	var fraction=g.corner_travel/(arc.x*arc.y)
-@@ -11,0 +15,2 @@
+@@ -11,0 +16,2 @@
 +	if g.straight_remaining<=0 and fraction>=0.12 and fraction<0.53:
 +		aim=arc.z*0.28
-@@ -12,0 +18,4 @@
-+		# Only drafting charges boost. Leave braking to the steering policy.
-+		if c.state.charge>=20 and c.state.burst<=0: c.handle(g,"boost")
+@@ -13,2 +19,9 @@
+-		for rival in c.visible_cars(g):
+-			if rival.x>=-6 and rival.x<58:
++		var cars=c.visible_cars(g)
++		if c.state.charge<20:
++			last_draft=-INF
++		elif c.state.burst<=0 and boost_now(g,cars):
++			c.handle(g,"boost")
 +		# The knockout pack needs more clearance for a pass.
 +		var pass_at=22 if g.event.mode=="knock" else 12
-@@ -14 +23 @@
--			if rival.x>=-6 and rival.x<58:
++		for rival in cars:
 +			if rival.x>=-6 and rival.x<pass_at:
-@@ -17 +25,0 @@
+@@ -17 +29,0 @@
 -	var arc=g.turn(g.stage)
+@@ -38,0 +51,26 @@
++
++# Boost consumes all charge, gives one second per 20%, and stops drafting.
++# Use short bursts to accelerate out of traffic. At speed a lone rival
++# can supply a five-second boost, even across a brief break in the tow.
++func boost_now(g,cars)->bool:
++	var c=g.event.challenge
++	var charge=c.state.charge
++	if charge>=100 or g.speed<135: return true
++
++	# Only wait if there is room to charge at 30%/s and use the full boost
++	# before the next elimination line or finish.
++	var remaining=g.event.length_m()-g.distance_m
++	if g.event.mode=="knock":
++		remaining=c.physical((c.state.checkpoint+1)*876)-g.distance_m
++	var fill_time=(100-charge)/30.0
++	if remaining<=(fill_time+5)*g.speed/3.6: return true
++
++	var ahead=0
++	for car in cars:
++		if car.x<3 or car.x>34: continue
++		ahead+=1
++		if absf(car.y-g.lateral)*g.rules.edgeClearance<2.6:
++			last_draft=g.event.clock
++	# Brief lateral gaps are normal on bends. Stop waiting once a gap
++	# costs as much as the remaining fill time, within 0.25 to 1.2 s.
++	return ahead!=1 or g.event.clock-last_draft>=clampf(fill_time,0.25,1.2)

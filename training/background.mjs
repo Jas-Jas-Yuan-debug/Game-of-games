@@ -89,8 +89,11 @@ async function checkBlackline(){
   const save="JSON.parse(localStorage.getItem('blackline.run.v1'))";
   const progress=()=>race.read("(({page,distance_m,speed,energy,generation})=>({page,distance_m,speed,energy,generation}))("+save+")");
   if(process.argv.includes('--boost')){
-    await race.key('k','KeyK',75);
-    await race.until(save+"?.competition?.mode==='knock'");
+    const sprint=process.argv.includes('--sprint');
+    const mode=sprint ? 'sprint' : 'knock';
+    if(sprint) await race.key('r','KeyR',82);
+    else await race.key('k','KeyK',75);
+    await race.until(save+"?.competition?.mode==='"+mode+"'");
     await race.key('h','KeyH',72);
     await race.until("document.title.startsWith('Autopilot')");
     await send('Target.createTarget',{url:'about:blank'});
@@ -100,7 +103,8 @@ async function checkBlackline(){
     const run=await race.read(save);
     assert.equal(run.competition.challenge.charge,0);
     assert(run.lives===3 && run.distance_m>0);
-    console.log('Hidden knockout boost active at',run.distance_m,'m');
+    if(sprint) assert(run.competition.challenge.burst>1,'Expected a sustained boost');
+    console.log('Hidden',mode,'boost active at',run.distance_m,'m, seconds left',run.competition.challenge.burst);
     return;
   }
   await race.key('Enter','Enter',13);
