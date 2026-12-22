@@ -20,7 +20,6 @@
         #game-container {
             position: relative;
             width: 100%;
-            max-width: 600px;
             height: 100vh;
             margin: 0 auto;
             box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
@@ -32,6 +31,7 @@
             display: block;
             width: 100%;
             height: 100%;
+            object-fit: contain;
         }
         .pixel-font {
             font-family: 'Press Start 2P', cursive;
@@ -77,7 +77,7 @@
             100%{background-position:0% 50%}
         }
     </style>
-<style>*{box-sizing:border-box}body{margin:0;background:#050c19;color:#e8f6ff;font-family:Arial,Helvetica,sans-serif;display:flex;justify-content:center;min-height:100dvh}body:before{content:'CB / FLIGHT PROGRAM';position:fixed;left:32px;top:32px;font:10px monospace;letter-spacing:3px;color:#607789}body:after{content:'17 WORLDS / ONE EXPLORER';position:fixed;right:30px;bottom:30px;writing-mode:vertical-rl;font:10px monospace;letter-spacing:3px;color:#607789}#game-container{max-width:600px;height:100dvh;border-inline:1px solid #263e51;box-shadow:0 0 120px #126b7a24;background:#102c40}button,input{font:inherit}button{cursor:pointer;border:1px solid #84d9db55;background:#153747;color:#e7ffff;border-radius:12px;padding:14px 22px;font-size:12px;font-weight:700;letter-spacing:1.5px;transition:transform .15s,background .15s,box-shadow .15s}button:hover{background:#215566;box-shadow:0 0 22px #57e3d522}button:active{transform:translateY(2px)}button:focus-visible,input:focus-visible{outline:3px solid #ffd78e;outline-offset:4px}.pixel-font{font-family:Arial,Helvetica,sans-serif}.hidden{display:none!important}.flex{display:flex}.flex-col{flex-direction:column}.justify-between{justify-content:space-between}.items-center{align-items:center}.items-start{align-items:flex-start}.text-right{text-align:right}.text-center{text-align:center}.text-left{text-align:left}.gap-4{gap:12px}.gap-2{gap:8px}.w-full{width:100%}.max-w-md{max-width:430px}.max-w-sm{max-width:390px}.max-w-xs{max-width:330px}.mb-2{margin-bottom:8px}.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}.mb-8{margin-bottom:24px}.mt-4{margin-top:16px}.mt-2{margin-top:8px}.p-3{padding:12px}.p-4{padding:16px}.p-6{padding:24px}.text-sm{font-size:13px}.text-xs{font-size:12px}.text-lg{font-size:16px}.text-xl{font-size:20px}.text-2xl{font-size:26px}.text-3xl{font-size:32px}.font-bold,.font-black{font-weight:700}.text-yellow-400,.text-yellow-300{color:#ffda9c}.text-cyan-300,.text-blue-300{color:#8ef4df}.text-red-400{color:#ffab99}.text-gray-300{color:#a7c1cf}.text-white{color:#e8f6ff}.bg-gray-800,.bg-gray-700{background:#0e293c}.rounded,.rounded-xl{border-radius:12px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*,.space-y-4>*+*{margin-top:14px}.leading-relaxed{line-height:1.6}.text-shadow{text-shadow:none}#ui-layer{height:100%;padding:24px;z-index:2;gap:12px}#ui-layer>div:first-child{padding:16px 18px;border:1px solid #88deed30;background:#071c2bd9;border-radius:16px;backdrop-filter:blur(12px)}#ui-layer .text-xl{font:11px monospace;text-transform:uppercase;letter-spacing:1px}#scoreDisplay{display:block;font:700 27px Arial;margin-top:5px;letter-spacing:-1px}#bubbleAmmoDisplay{display:block;font:700 27px Arial;margin-top:5px}#nextLayerDisplay{font-size:10px;color:#a0b9c5;margin-top:8px}#currentLayerDisplay{margin:0;align-self:center;background:#071c2bcc;border:1px solid #88deed25;border-radius:50px;padding:8px 18px;font-size:11px;letter-spacing:3px;text-transform:uppercase}#start-screen,#game-over-screen,#tutorial-screen,#leaderboard-screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;background:linear-gradient(180deg,#061423c9,#092738a6 55%,#061423f2);overflow:auto}#start-screen h1{font-size:clamp(40px,9vw,62px);line-height:.98;letter-spacing:-3px;margin:22px 0 16px;font-weight:900}#start-screen h1 em{font-style:normal;color:#98f5df}.eyebrow{font:9px monospace;letter-spacing:2px;color:#a0b6c5}.edition{font:10px monospace;color:#f5d59a}#hero{width:280px;height:130px;margin:10px 0;filter:drop-shadow(0 10px 24px #53dfd433)}#start-screen p{line-height:1.6;font-size:14px;margin:8px 0 15px;color:#c2d6e0}#start-screen p.text-yellow-300{font:10px/1.9 monospace;color:#8bafbd}#startBtn,#restartBtn{background:#a0f3db;color:#082b35;border:0;padding:19px 36px;box-shadow:0 5px 0 #448f83,0 10px 35px #73e7ca26}#howToPlayBtn{background:transparent;border:0;color:#a9c4d1;font-size:10px;margin-top:6px}#tutorial-screen,#leaderboard-screen{z-index:20;background:#071928f5;text-align:left}#tutorial-screen h2,#leaderboard-screen h2{font-size:20px;letter-spacing:3px}#tutorial-screen li{line-height:1.6}#leaderboardList{overflow-y:auto;max-height:45vh}#playerName{border:1px solid #7095a6;border-radius:10px;padding:14px;background:#0d283c;color:white;text-align:center}#shootBtn,#megaJumpBtn{position:absolute;bottom:30px;font-size:10px;width:auto;padding:16px;animation:none;transform:none;border:1px solid #9df7e4;box-shadow:0 4px 24px #0006}#shootBtn{right:24px;background:#155763}#megaJumpBtn{left:24px;background:linear-gradient(120deg,#9b5cbf,#256579)}#energy-container{position:absolute;left:12px;top:40%;height:130px;width:7px;border:1px solid #729bac66;border-radius:20px;background:#0b263c;overflow:hidden;z-index:2}#energy-fill{position:absolute;bottom:0;width:100%;background:linear-gradient(#ffe5a5,#e49a66);transition:height .3s}#energy-container span{display:none}#game-over-screen{backdrop-filter:blur(8px)}#game-over-screen h2{font-size:25px;letter-spacing:3px}#pauseBtn{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);z-index:4;padding:10px 15px;background:#081d2dcc}#pause-label{position:absolute;inset:0;display:grid;place-items:center;background:#08182799;z-index:3;font:14px monospace;letter-spacing:3px;pointer-events:none}#toast{position:absolute;left:10%;right:10%;top:25%;text-align:center;font:11px monospace;letter-spacing:2px;color:#ffe0a6;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}#flight-footer{position:absolute;bottom:12px;width:100%;text-align:center;font:9px monospace;letter-spacing:2px;color:#91aebb;pointer-events:none;z-index:1}@media(max-height:700px){#hero{width:210px;height:98px;margin:0}#start-screen h1{font-size:42px;margin:12px 0}#start-screen p{margin:6px 0 12px}#start-screen{padding:18px}.eyebrow{font-size:8px}#ui-layer{padding:12px}#tutorial-screen{justify-content:flex-start}}@media(max-width:650px){body:before,body:after{display:none}}
+<style>*{box-sizing:border-box}body{margin:0;background:#050c19;color:#e8f6ff;font-family:Arial,Helvetica,sans-serif;display:flex;justify-content:center;min-height:100dvh}#game-container{height:100dvh;min-width:0;background:#102c40}button,input{font:inherit}button{cursor:pointer;border:1px solid #84d9db55;background:#153747;color:#e7ffff;border-radius:12px;padding:14px 22px;font-size:12px;font-weight:700;letter-spacing:1.5px;transition:transform .15s,background .15s,box-shadow .15s}button:hover{background:#215566;box-shadow:0 0 22px #57e3d522}button:active{transform:translateY(2px)}button:focus-visible,input:focus-visible{outline:3px solid #ffd78e;outline-offset:4px}.pixel-font{font-family:Arial,Helvetica,sans-serif}.hidden{display:none!important}.flex{display:flex}.flex-col{flex-direction:column}.justify-between{justify-content:space-between}.items-center{align-items:center}.items-start{align-items:flex-start}.text-right{text-align:right}.text-center{text-align:center}.text-left{text-align:left}.gap-4{gap:12px}.gap-2{gap:8px}.w-full{width:100%}.max-w-md{max-width:430px}.max-w-sm{max-width:390px}.max-w-xs{max-width:330px}.mb-2{margin-bottom:8px}.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}.mb-8{margin-bottom:24px}.mt-4{margin-top:16px}.mt-2{margin-top:8px}.p-3{padding:12px}.p-4{padding:16px}.p-6{padding:24px}.text-sm{font-size:13px}.text-xs{font-size:12px}.text-lg{font-size:16px}.text-xl{font-size:20px}.text-2xl{font-size:26px}.text-3xl{font-size:32px}.font-bold,.font-black{font-weight:700}.text-yellow-400,.text-yellow-300{color:#ffda9c}.text-cyan-300,.text-blue-300{color:#8ef4df}.text-red-400{color:#ffab99}.text-gray-300{color:#a7c1cf}.text-white{color:#e8f6ff}.bg-gray-800,.bg-gray-700{background:#0e293c}.rounded,.rounded-xl{border-radius:12px}.space-y-2>*+*{margin-top:8px}.space-y-3>*+*,.space-y-4>*+*{margin-top:14px}.leading-relaxed{line-height:1.6}.text-shadow{text-shadow:none}#ui-layer{height:100%;padding:24px;z-index:2;gap:12px}#ui-layer>div:first-child{padding:16px 18px;border:1px solid #88deed30;background:#071c2bd9;border-radius:16px;backdrop-filter:blur(12px)}#ui-layer .text-xl{font:11px monospace;text-transform:uppercase;letter-spacing:1px}#scoreDisplay{display:block;font:700 27px Arial;margin-top:5px;letter-spacing:-1px}#bubbleAmmoDisplay{display:block;font:700 27px Arial;margin-top:5px}#nextLayerDisplay{font-size:10px;color:#a0b9c5;margin-top:8px}#currentLayerDisplay{margin:0;align-self:center;background:#071c2bcc;border:1px solid #88deed25;border-radius:50px;padding:8px 18px;font-size:11px;letter-spacing:3px;text-transform:uppercase}#start-screen,#game-over-screen,#tutorial-screen,#leaderboard-screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;background:linear-gradient(180deg,#061423c9,#092738a6 55%,#061423f2);overflow:auto}#start-screen h1{font-size:clamp(40px,9vw,62px);line-height:.98;letter-spacing:-3px;margin:22px 0 16px;font-weight:900}#start-screen h1 em{font-style:normal;color:#98f5df}.eyebrow{font:9px monospace;letter-spacing:2px;color:#a0b6c5}.edition{font:10px monospace;color:#f5d59a}#hero{width:280px;height:130px;margin:10px 0;filter:drop-shadow(0 10px 24px #53dfd433)}#start-screen p{line-height:1.6;font-size:14px;margin:8px 0 15px;color:#c2d6e0}#start-screen p.text-yellow-300{font:10px/1.9 monospace;color:#8bafbd}#startBtn,#restartBtn{background:#a0f3db;color:#082b35;border:0;padding:19px 36px;box-shadow:0 5px 0 #448f83,0 10px 35px #73e7ca26}#howToPlayBtn{background:transparent;border:0;color:#a9c4d1;font-size:10px;margin-top:6px}#tutorial-screen,#leaderboard-screen{z-index:20;background:#071928f5;text-align:left}#tutorial-screen h2,#leaderboard-screen h2{font-size:20px;letter-spacing:3px}#tutorial-screen li{line-height:1.6}#leaderboardList{overflow-y:auto;max-height:45vh}#playerName{border:1px solid #7095a6;border-radius:10px;padding:14px;background:#0d283c;color:white;text-align:center}#shootBtn,#megaJumpBtn{position:absolute;bottom:30px;font-size:10px;width:auto;padding:16px;animation:none;transform:none;border:1px solid #9df7e4;box-shadow:0 4px 24px #0006}#shootBtn{right:24px;background:#155763}#megaJumpBtn{left:24px;background:linear-gradient(120deg,#9b5cbf,#256579)}#energy-container{position:absolute;left:12px;top:40%;height:130px;width:7px;border:1px solid #729bac66;border-radius:20px;background:#0b263c;overflow:hidden;z-index:2}#energy-fill{position:absolute;bottom:0;width:100%;background:linear-gradient(#ffe5a5,#e49a66);transition:height .3s}#energy-container span{display:none}#game-over-screen{backdrop-filter:blur(8px)}#game-over-screen h2{font-size:25px;letter-spacing:3px}#pauseBtn{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);z-index:4;padding:10px 15px;background:#081d2dcc}#pause-label{position:absolute;inset:0;display:grid;place-items:center;background:#08182799;z-index:3;font:14px monospace;letter-spacing:3px;pointer-events:none}#toast{position:absolute;left:10%;right:10%;top:25%;text-align:center;font:11px monospace;letter-spacing:2px;color:#ffe0a6;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}#flight-footer{position:absolute;bottom:12px;width:100%;text-align:center;font:9px monospace;letter-spacing:2px;color:#91aebb;pointer-events:none;z-index:1}@media(max-height:700px){#hero{width:210px;height:98px;margin:0}#start-screen h1{font-size:42px;margin:12px 0}#start-screen p{margin:6px 0 12px}#start-screen{padding:18px}.eyebrow{font-size:8px}#ui-layer{padding:12px}#tutorial-screen{justify-content:flex-start}}@media(max-width:650px){body:before,body:after{display:none}}
 </style><style>
 #audio-controls{position:absolute;top:12px;right:14px;display:flex;gap:7px;z-index:35}
 #audio-controls button{padding:8px 11px;min-height:36px;font-size:10px;letter-spacing:.3px;background:#081e30ed;border:1px solid #7acbb45c;color:#baf5e5;border-radius:9px}
@@ -106,6 +106,10 @@
 #encounter-hint,#encounter-progress,.encounter-track,#flight-footer{display:none!important}
 #toast{top:174px;left:14px;right:14px;font-size:9px;letter-spacing:.5px;text-shadow:0 1px 4px #061426}
 @media(max-height:700px){#ui-layer{padding-top:50px}#encounter-panel{top:137px;height:25px;padding:5px 9px}#expedition-hud{top:auto;bottom:8px}#toast{top:170px}}
+@media(min-width:760px){
+  #ui-layer>div:first-child{width:fit-content;gap:26px}
+  #start-screen p,#tutorial-screen>div,#leaderboard-list{max-width:520px}
+}
 </style></head>
 <body class="flex items-center justify-center min-h-screen">
 
@@ -273,14 +277,30 @@
 
     let currentTutorialPage = 1;
 
-    let viewWidth, viewHeight;
-    function resizeCanvas() {
-        viewWidth = gameContainer.clientWidth; viewHeight = gameContainer.clientHeight;
+    let viewWidth=600, viewHeight=600, deferredHeight=0;
+    function resizeCanvas(keepWorld = false) {
+        const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
+        if (!width || !height || (keepWorld && document.hidden)) return;
+        // The camera, edge wraps and death boundary share these coordinates.
+        // A tab or fullscreen change may shrink the iframe for a single frame.
+        deferredHeight=0;
+        if (!keepWorld) { viewWidth = width; viewHeight = height; }
+        else if (width>=280 && height>=300 && player.y-viewHeight/2<height/2-40) {
+            reframeFlight(width,height);
+        } else if(width>=280 && height>=300) {
+            // Finish shrinking once the player has bounced back into view.
+            deferredHeight=height;
+        }
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(viewWidth * dpr); canvas.height = Math.round(viewHeight * dpr);
-        ctx.setTransform(dpr,0,0,dpr,0,0);
+        if(keepWorld && (width!==viewWidth || height!==viewHeight)) return;
+        canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+        ctx.setTransform(canvas.width / viewWidth,0,0,canvas.height / viewHeight,0,0);
     }
-    window.addEventListener('resize', resizeCanvas); resizeCanvas();
+    resizeCanvas();
+    window.addEventListener('resize', () => resizeCanvas(gameState === 'playing'));
+    document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden && gameState==='playing')resizeCanvas(true);
+    });
     // Game Definitions & Physics constants
     let GRAVITY = 0.24;
     let BOUNCE_VELOCITY = -8.5;
@@ -390,7 +410,9 @@
     }
 
     // --- Keyboard Controls ---
+    const browserShortcut = e => e.metaKey || e.ctrlKey || e.altKey;
     window.addEventListener('keydown', (e) => {
+        if (browserShortcut(e)) return;
         if (gameState === 'playing') {
             if (e.code === 'Digit1') GRAVITY = Math.max(0.05, GRAVITY - 0.02);
             if (e.code === 'Digit2') BOUNCE_VELOCITY -= 0.5;
@@ -407,7 +429,7 @@
                 if (bubbleAmmo > 0) shootBubble();
             }
         }
-        if (e.code === 'Digit3') startGame();
+        if (e.code === 'Digit3' && !e.repeat) startGame();
         if (keys.hasOwnProperty(e.code)) {
             keys[e.code] = true;
             if (gameState === 'start' && e.code === 'ArrowRight') startGame();
@@ -548,11 +570,111 @@
             ? 130 + Math.random() * 8
             : 104 + Math.random() * 24;
     }
+    // Carry partial columns between rows. A 900px field alternates one and
+    // two landings, a 1200px field has two, and so on. The original route
+    // still determines the jump height and the guaranteed edge crossings.
+    let extraFraction=0.5;
+    function rowSize(){
+        extraFraction+=Math.max(1,viewWidth/600);
+        const count=Math.floor(extraFraction);
+        extraFraction-=count;
+        return count;
+    }
+    function fillRow(row, count, refitting=false){
+        const main=row[0];
+        const center=p=>p.x+p.width/2;
+        const lanes=Math.max(1,Math.floor(viewWidth/600));
+        const newRow=row.length===1;
+        while(row.length<count){
+            // Distribute parallel routes around the wrap. On an expanded
+            // board fill the largest remaining gap between existing pads.
+            const width=38+Math.random()*16;
+            let x;
+            if(newRow){
+                // Keep complete lanes aligned between jumps. A fractional
+                // lane is a nearby fork, reachable even on a short jump.
+                const offset=row.length<lanes ? viewWidth*row.length/lanes :
+                    (center(main)<viewWidth/2?1:-1)*156;
+                x=center(main)+offset;
+            }else{
+                const points=row.map(center).sort((a,b)=>a-b);
+                points.push(points[0]+viewWidth);
+                let gap=0;
+                for(let i=1;i<points.length;i++) if(points[i]-points[i-1]>gap){
+                    gap=points[i]-points[i-1];x=points[i]-gap/2;
+                }
+            }
+            x=(x+viewWidth+Math.random()*44-22)%viewWidth;
+            const pad={x:Math.max(5,Math.min(viewWidth-width-5,x-width/2)),
+                y:main.y,width,height:12};
+            platforms.push(pad);row.push(pad);
+            movingPad(pad);
+            spawnProp(pad);
+            if(main.wrapLanding && !refitting){
+                const span=78+Math.random()*12;
+                platforms.push({x:Math.max(5,Math.min(viewWidth-span-5,center(pad)-span/2)),
+                    y:pad.y+60+Math.random()*16,width:span,height:12,recovery:true});
+            }
+        }
+    }
+
+    function reframeFlight(width,height){
+        if(width===viewWidth && height===viewHeight) return;
+        const dx=(width-viewWidth)*Math.max(0,Math.min(1,player.x/viewWidth));
+        const dy=(height-viewHeight)/2;
+        const rows=new Map(), loot=new Map();
+        for(const prop of props){
+            const pad=platforms.find(p=>Math.abs(p.y-prop.y-20)<.1 && prop.x>=p.x-1 && prop.x<=p.x+p.width);
+            if(pad) loot.set(pad,prop);
+        }
+        const oldWidth=viewWidth;
+        viewWidth=width;viewHeight=height;
+        player.x+=dx;player.y+=dy;previousX=player.x;previousY=player.y;
+        mrHuX+=dx;mrHuY+=dy;
+        for(const list of [bubbles,hazards,fx,trails,expedition.encounter?.objects||[]]){
+            for(const obj of list){obj.x+=dx;obj.y+=dy;}
+        }
+        for(const g of expedition.gates)g.y+=dy;
+        const e=expedition.encounter;
+        if(e?.target){e.target.x+=dx;e.target.y+=dy;}
+        let holes=0;
+        hazards=hazards.filter(h=>h.type!=='blackhole'||(h.x>=0 && h.x+80<=width && ++holes<=holeLimit()));
+        for(const p of platforms){
+            p.x+=dx;p.y+=dy;
+            if(!p.recovery){
+                if(!rows.has(p.y))rows.set(p.y,[]);
+                rows.get(p.y).push(p);
+            }
+        }
+        const remove=new Set();
+        if(width!==oldWidth){
+            extraFraction=.5;
+            for(const row of rows.values()){
+                const count=rowSize();
+                row.sort((a,b)=>Math.abs(a.x+a.width/2-player.x)-Math.abs(b.x+b.width/2-player.x));
+                for(const p of row.splice(count))remove.add(p);
+                for(const p of row) p.x=Math.max(5,Math.min(width-p.width-5,p.x));
+                fillRow(row,count,true);
+            }
+        }
+        platforms=platforms.filter(p=>!remove.has(p) && (!p.recovery || p.x+p.width>=0 && p.x<=width));
+        for(const p of platforms)if(p.moving)p.moving.home=p.x-Math.sin(expedition.ticks*p.moving.speed+p.moving.phase)*p.moving.range;
+        for(const [pad,prop] of loot){
+            prop.x=pad.x+pad.width/2-10;prop.y=pad.y-20;
+        }
+        const discarded=new Set([...remove].map(p=>loot.get(p)));
+        props=props.filter(p=>!discarded.has(p));
+        if(e?.target?.anchor && remove.has(e.target.anchor))e.target=null;
+        initBackground();
+    }
+
     function initPlatforms() {
         props = [];
         jumpsUntilWrap = 1 + Math.floor(Math.random() * 3);
         // A single forgiving launch pad; all subsequent landings require steering.
         platforms = [{x:viewWidth/2-45,y:viewHeight/2+70,width:90,height:12}];
+        extraFraction=.5;
+        fillRow([platforms[0]],rowSize());
         let y = platforms[0].y;
         while (y > -50) {
             y -= nextPlatformGap();
@@ -621,7 +743,12 @@
             });
         }
 
-        // Total 13% chance for a prop to spawn
+        spawnProp(routePad);
+        fillRow([routePad],rowSize());
+    }
+
+    function spawnProp({x,y:yPos,width}) {
+        // Each new landing independently gets the original 13% pickup roll.
         let r = Math.random();
         if (r < 0.13) {
             let type = '';
@@ -637,6 +764,24 @@
         }
     }
 
+    // Account for incoming holes as well as visible ones. Two 220px
+    // gravity fields must leave a corridor even when the camera stalls.
+    const holeLifetime=12*60, holeSpacing=520;
+    let blackHolesRemoved=0;
+    function holeLimit(){return Math.min(3, Math.max(1,Math.floor(viewWidth/600)));}
+    function placeBlackHole(hz){
+        const holes=hazards.filter(h=>h.type==='blackhole');
+        if(holes.length>=holeLimit()) return false;
+        hz.width=hz.height=80;
+        hz.y=player.y-viewHeight-150;
+        for(let i=0;i<10;i++){
+            hz.x=Math.random()*Math.max(0,viewWidth-hz.width);
+            if(holes.some(h=>Math.hypot(h.x-hz.x,h.y-hz.y)<holeSpacing)) continue;
+            hz.ttl=holeLifetime;
+            return true;
+        }
+        return false;
+    }
     function spawnHazard() {
         let type = '';
         let stageName = STAGES[currentStageIndex].name;
@@ -679,8 +824,7 @@
             hz.x = Math.random() * viewWidth; hz.y = player.y - viewHeight - 100; hz.vx = -6 + Math.random() * 12; hz.vy = type === 'comet' ? 12 : 5;
             hz.width = type === 'comet' ? 20 : 30; hz.height = type === 'comet' ? 20 : 30;
         } else if (type === 'blackhole') {
-            hz.x = Math.random() * (viewWidth - 80); hz.y = player.y - viewHeight - 150; hz.vx = 0; hz.vy = 0;
-            hz.width = 80; hz.height = 80;
+            if(!placeBlackHole(hz)) return;
         }
         hazards.push(hz);
     }
@@ -693,12 +837,13 @@
     }
 
     function startGame() {
+        resizeCanvas();
         // Reset Dev mode physics
         GRAVITY = 0.24;
         BOUNCE_VELOCITY = -8.5;
         devImmunity = false;
 
-        score = 0; currentStageIndex = 0; hazards = []; props = []; bubbles = [];
+        score = 0; blackHolesRemoved=0; currentStageIndex = 0; hazards = []; props = []; bubbles = [];
         activePowerups = { spring: 0, rocket: 0, rocketTarget: 0, parachute: 0, star: 0 };
         freezeTimer = 0; lasagnaTextTimer = 0; mrHuActive = false; bubbleAmmo = 0; hasShield = false;
         punchTimer = 0; lasagnaCount = 0; muscleMode = false;
@@ -957,6 +1102,8 @@
     function update() {
         if (gameState !== 'playing') return;
 
+        if(deferredHeight && !document.hidden && player.y-viewHeight/2<deferredHeight/2-40)
+            resizeCanvas(true);
         if (mrHuActive) {
             if (mrHuPhase === 0) {
                 mrHuX -= 8;
@@ -1091,6 +1238,10 @@
         hazards.forEach(hz => {
             hz.x += hz.vx; hz.y += hz.vy;
             if (hz.type === 'lightning') hz.timer--;
+            if (hz.type === 'blackhole' && --hz.ttl<=0) {
+                blackHolesRemoved++;
+                return;
+            }
 
             // Black Hole Gravitational Pull
             if (hz.type === 'blackhole' && activePowerups.rocket <= 0) {
@@ -1154,7 +1305,8 @@
             }
         });
 
-        hazards = hazards.filter(hz => hz.x > -240 && hz.x < viewWidth+240 && hz.y < viewHeight + 200 && (hz.type !== 'lightning' || hz.timer > -15));
+        hazards = hazards.filter(hz => (hz.type !== 'blackhole' || hz.ttl>0) &&
+            hz.x > -240 && hz.x < viewWidth+240 && hz.y < viewHeight + 200 && (hz.type !== 'lightning' || hz.timer > -15));
 
         if (currentStageIndex < STAGES.length - 1 && score >= STAGES[currentStageIndex + 1].threshold) {
             currentStageIndex++; updateStageVisuals(); stageFlash=150; gameAudio.effect("stage");
@@ -1172,7 +1324,7 @@
     const pauseBtn=document.getElementById('pauseBtn');
     function togglePause(){if(gameState!=='playing')return;paused=!paused;pauseBtn.innerText=paused?'▶':'Ⅱ';document.getElementById('pause-label').classList.toggle('hidden',!paused);keys.ArrowLeft=keys.ArrowRight=false;if(paused)gameAudio.silence();}
     pauseBtn.addEventListener('click',togglePause);
-    window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyP'&&!e.repeat)togglePause();});
+    window.addEventListener('keydown',e=>{if(browserShortcut(e))return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyP'&&!e.repeat)togglePause();});
     window.addEventListener('blur',()=>{keys.ArrowLeft=keys.ArrowRight=false;if(gameState==='playing'&&!paused)togglePause();});
     function burst(x,y,color,count){for(let i=0;i<(reducedMotion?4:count);i++){const a=Math.random()*TAU,s=Math.random()*3+1;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:1,color,size:Math.random()*2.8+1});}if(fx.length>300)fx.splice(0,fx.length-300);}
     function popup(text){document.getElementById('toast').textContent=text;toastTimer=45;}
@@ -1673,7 +1825,81 @@
 <script>
 (() => {
 const gameName='cosmic', apiName='cosmicAutopilot';
-function installPilot() {
+
+// A discarded tab loses its JS heap. Keep a tab-local snapshot only while
+// away, and consume it only on a reload of this game, never a new visit.
+const flightKey='cosmic-flight-v1:'+location.pathname;
+let leaving=false, savedAt=-Infinity;
+function forgetFlight(){
+  try { sessionStorage.removeItem(flightKey); } catch {}
+}
+function saveFlight(){
+  if(leaving || !document.hidden || !['playing','gameover'].includes(gameState)) return;
+  savedAt=performance.now();
+  const pilot=window[apiName]?.status();
+  const e=expedition.encounter;
+  const index=p=>platforms.indexOf(p);
+  const encounter=e && {...e,config:undefined,landed:[...e.landed].map(index),
+    lastAnchor:index(e.lastAnchor),target:e.target && {...e.target,anchor:index(e.target.anchor)}};
+  try {
+    sessionStorage.setItem(flightKey,JSON.stringify({
+      viewWidth,viewHeight,player,score,currentStageIndex,platforms,hazards,props,bubbles,
+      activePowerups,freezeTimer,lasagnaTextTimer,bubbleAmmo,hasShield,lasagnaCount,
+      muscleMode,punchTimer,jumpsUntilWrap,extraFraction,clock,
+      expedition:{...expedition,seen:[...expedition.seen],encounter},
+      ended:gameState==='gameover' ? deathReasonDisplay.textContent : null,
+      pilot:pilot?.enabled && !paused ? {attempts:pilot.attempts,bestAltitude:pilot.bestAltitude} : null
+    }));
+  } catch { forgetFlight(); }
+}
+function restoreFlight(){
+  let data;
+  try {
+    const raw=sessionStorage.getItem(flightKey);
+    if(!raw) return;
+    forgetFlight();
+    if(!top.document.wasDiscarded && top.performance.getEntriesByType('navigation')[0]?.type!=='reload') return;
+    data=JSON.parse(raw,(k,v)=>k==='__proto__'?undefined:v);
+    if(!data || !STAGES[data.currentStageIndex] || !Number.isFinite(data.score) ||
+       !(data.viewWidth>0 && data.viewHeight>0) || !Number.isFinite(data.player?.x) ||
+       ![data.platforms,data.hazards,data.props,data.bubbles,data.expedition.seen].every(Array.isArray) ||
+       !data.activePowerups) return;
+    // Reconnect mission objects to the actual moving platforms.
+    const e=data.expedition.encounter;
+    if(e){
+      if(!ENCOUNTERS[e.stage]) return;
+      const pad=i=>data.platforms[i] ?? null;
+      e.config=ENCOUNTERS[e.stage];
+      e.landed=new Set(e.landed.map(pad).filter(Boolean));
+      e.lastAnchor=pad(e.lastAnchor);
+      if(e.target) e.target.anchor=pad(e.target.anchor);
+    }
+    data.expedition.seen=new Set(data.expedition.seen);
+  } catch { return; }
+  startGame();
+  ({viewWidth,viewHeight,score,currentStageIndex,platforms,hazards,props,bubbles,
+    activePowerups,freezeTimer,lasagnaTextTimer,bubbleAmmo,hasShield,lasagnaCount,
+    muscleMode,punchTimer,jumpsUntilWrap,extraFraction,clock}=data);
+  Object.assign(player,data.player);
+  Object.assign(expedition,data.expedition);
+  previousX=player.x;previousY=player.y;
+  resizeCanvas(true);initBackground();updateStageVisuals();expeditionHUD();ammo(0);
+  scoreDisplay.textContent=formatAlt(score);
+  energyFill.style.height=lasagnaCount*20+'%';
+  if(data.ended!==null) gameOver(data.ended);
+  else if(data.pilot) installPilot(data.pilot);
+  else togglePause();
+  if(document.hidden) saveFlight();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) saveFlight();
+  else forgetFlight();
+});
+document.addEventListener('freeze',saveFlight);
+window.addEventListener('pagehide',()=>{saveFlight();leaving=true;});
+window.addEventListener('pageshow',()=>{leaving=false;});
+
+function installPilot(resumed = null) {
 // ==UserScript==
 // @name         Cosmic Barracuda Autopilot
 // @namespace    local.cosmic-barracuda
@@ -1765,6 +1991,7 @@ function installPilot() {
         hit = timer <= 0 && dx < halfW + 16;
         near = dx < halfW + 26;
       } else if (h.type === "blackhole") {
+        if(h.ttl<=tick)continue;
         const d = Math.hypot(x - hx - h.width / 2, y - hy - h.height / 2);
         hit = d < h.width / 4 + 8;
         cost += Math.max(0, 200 - d) * .25;
@@ -2328,7 +2555,13 @@ function installPilot() {
   }
 
   function physicalTargets(w, body) {
-    return w.sortedPads.filter(({p}) => p.y + body.camera < w.height + 50 && p.y > body.y - 400);
+    // Do not spend a full rollout aiming for the far side of a wide field.
+    const period=w.width+w.player.width;
+    const reach=180*w.speed+85; // longest rollout plus pad and player radii
+    return w.sortedPads.filter(({p}) => {
+      const dx=Math.abs(p.x+p.width/2-body.x);
+      return p.y+body.camera<w.height+50 && p.y>body.y-400 && Math.min(dx,period-dx)<=reach;
+    });
   }
 
   function continuePhysicalPlan(w,start,actions){
@@ -2953,12 +3186,12 @@ function installPilot() {
   }
   // Updating the bookmark can replace an already-running older release.
   const previousBot = window.cosmicAutopilot;
-  const inherited = previousBot?.status?.() || {};
+  const inherited = previousBot?.status?.() || resumed || {};
   const inheritedRetry = inherited.autoRetry ?? (previousBot
     ? document.getElementById("cosmic-autopilot-panel")?.querySelector("[data-retry]")?.checked : undefined) ?? true;
   window.cosmicAutopilot?.destroy?.();
 
-  let originalUpdate, originalGameLoop, originalTogglePause, originalSpawnHazard;
+  let originalUpdate, originalGameLoop, originalTogglePause;
   try {
     if (typeof player !== "object" || !Array.isArray(platforms) || typeof update !== "function" ||
         typeof GRAVITY !== "number" || typeof expedition !== "object" ||
@@ -2967,7 +3200,6 @@ function installPilot() {
     originalUpdate = update;
     originalGameLoop = gameLoop;
     originalTogglePause = togglePause;
-    originalSpawnHazard = spawnHazard;
   } catch {
     alert("This script needs the game's page context. Paste it in the game page's console, or use a userscript manager in main/page world.");
     return;
@@ -2980,7 +3212,7 @@ function installPilot() {
   let lastPlanMs = 0, totalPlans = 0, lastError = "", uiTicks = 0;
   let autoRetry = inheritedRetry, backgroundEnabled = inherited.backgroundEnabled ?? true, inBackgroundStep = false;
   let backgroundWorker = null, workerURL = null, wakePending = false, wakeTimer = null;
-  let backgroundTicks = 0, clockMode = "idle", retryDeadline = 0;
+  let backgroundTicks = 0, clockMode = "idle";
   let pageBlurred = typeof document.hasFocus === "function" && !document.hasFocus();
   let pausePermission = false, manuallyPaused = false, suppressedAutoPauses = 0;
   let lastWakeAt = 0, wakeRequestedAt = 0, clockFallbacks = 0, clockError = "";
@@ -2993,10 +3225,8 @@ function installPilot() {
   let performanceEnabled=inherited.performanceEnabled??false;
   let backgroundPaints=0,backgroundBlits=0;
 
-  // The online game has no black-hole expiry. Apply the standalone game's
-  // density/lifetime fix here too, without double-aging a patched engine.
+  // The game ages black holes once per physics tick, even without autopilot.
   const nativeBlackHoleRules=true;
-  const blackHolesRemoved=0;
   const originalDrawBackground=drawBackground,originalDrawPlatforms=drawPlatforms;
   const originalDrawEntities=drawEntities,originalDrawFX=drawFX;
   let sceneryCache=null,sceneryAt=-Infinity,sceneryStage=-1;
@@ -3182,7 +3412,7 @@ function installPilot() {
   }
   function clearRetry() {
     if (restartTimer !== null) clearTimeout(restartTimer);
-    restartTimer = null; retryDeadline = 0;
+    restartTimer = null;
   }
 
   const panel = document.createElement("aside");
@@ -3233,10 +3463,11 @@ function installPilot() {
   }
   function scheduleRetry() {
     if (!enabled || !autoRetry || restartTimer !== null) return;
-    retryDeadline = performance.now() + 350;
+    if (backgroundActive()) return stop(false);
     restartTimer = setTimeout(() => {
       restartTimer = null;
       if (!enabled || !autoRetry || gameState !== "gameover") return;
+      if (backgroundActive()) return stop(false);
       start();
     }, 350);
   }
@@ -3324,8 +3555,11 @@ function installPilot() {
     // Preserve the original game simulation, including all collision rules.
     if (!paused) {
       const wasPlaying=gameState==='playing', result=originalUpdate.apply(this,args);
-      if(enabled&&wasPlaying&&gameState==='gameover')lastFailure={version:VERSION,reason:deathReasonDisplay.innerText,
-        stage:STAGES[currentStageIndex].name,score,state:replaySnapshot,recent:[...recentFlight]};
+      if(enabled&&wasPlaying&&gameState==='gameover'){
+        lastFailure={version:VERSION,reason:deathReasonDisplay.innerText,
+          stage:STAGES[currentStageIndex].name,score,state:replaySnapshot,recent:[...recentFlight]};
+        if (backgroundActive()) { stop(false); saveFlight(); }
+      }
       return result;
     }
   }
@@ -3360,9 +3594,9 @@ function installPilot() {
     if (!backgroundActive()) return;
     const now = performance.now();
     lastWakeAt = now;
-    // Window timers can be throttled independently of worker messages.
-    if (autoRetry && gameState === "gameover" && retryDeadline && now >= retryDeadline) start();
-    stepper.pump(now); resetRenderClock(); requestWake();
+    stepper.pump(now);
+    if (document.hidden && now-savedAt>=2000) saveFlight();
+    resetRenderClock(); requestWake();
   }
   function releaseWorker() {
     backgroundWorker?.terminate(); backgroundWorker = null;
@@ -3386,6 +3620,8 @@ function installPilot() {
     wakePending = false; requestWake();
   }
   function syncClock() {
+    // Keep a result earned while away, including a pending foreground retry.
+    if (backgroundActive() && gameState === "gameover") return stop(false);
     stepper.reset(performance.now()); resetRenderClock();
     if (backgroundActive()) { ensureWorker(); requestWake(); }
     else if (wakeTimer !== null) { clearTimeout(wakeTimer); wakeTimer = null; wakePending = false; }
@@ -3416,7 +3652,7 @@ function installPilot() {
   togglePause = guardedTogglePause;
 
   function userInput(event) {
-    if (!event.isTrusted || event.target?.closest?.("#cosmic-autopilot-panel, input, textarea")) return;
+    if (!event.isTrusted || browserShortcut(event) || event.target?.closest?.("#cosmic-autopilot-panel, input, textarea")) return;
     if (enabled && event.code === "Escape") stop();
     else if (["ArrowLeft", "ArrowRight", "Space"].includes(event.code) && enabled) stop(false);
   }
@@ -3582,6 +3818,7 @@ function installPilot() {
     }
   });
   setInterval(()=>{if(window[apiName]) { publish(); if(!monitor) checkFrames(); }}, 350);
+  restoreFlight();
   // A ready signal prevents clicks reaching the iframe before its game is loaded.
   publish(true);
 })();

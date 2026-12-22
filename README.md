@@ -43,6 +43,10 @@ For the other games that support autopilot, press **Start autopilot** in the lau
 
 With autopilot on, you can switch browser tabs. The game keeps playing in the original tab and its title shows **Autopilot** while enabled. Leave that tab open. Selecting a different game in the sidebar closes the current game. The simulation runs in the browser, so sleep, tab suspension or browser resource limits can still slow or stop progress.
 
+**Cosmic Barracuda** fills the game area. Use the launcher's fullscreen button to hide the sidebar. Each 600 pixels of width adds another route on average, with at least one route on small screens. Each new landing has a 13% chance of a pickup. Black holes expire after 12 seconds of game time. The limit is one per full 600 pixels of width, with a minimum of one and a maximum of three.
+
+A hidden Cosmic Barracuda tab keeps a local session checkpoint for browser reloads. If the pilot loses while you are away, the final altitude stays on screen until you start a new flight.
+
 The two new pilots are opt-in. They use the normal game clock and save progress in this browser. They also advance game menus and answer in-game quizzes using the games' own answer keys. Those steps are scripted.
 
 - In Barra-Man V3, starting at the title screen starts an Expert run, including secret bosses as they unlock. To choose another difficulty, start a fight yourself before enabling autopilot. On a fresh run it unlocks Bar Quake before Ice Guard. The learned policy scores movement and jumps. The pilot simulates candidate inputs on copies of the combat state, prioritizing damage avoidance and then quick clears. It uses unlocked skills and can temporarily equip Aurora armor. **HP lost** totals damage since you enabled the pilot, including hits later healed. Random attacks and taking over a fight in progress can affect results.
@@ -60,6 +64,8 @@ node training/train.mjs geographygoldminer
 Add `--evaluate` to evaluate the installed policy without writing files. The trainer runs the actual game logic in a disposable headless browser with accelerated simulation time, rendering and audio suppressed. It uses epsilon-greedy tabular Q-learning with a 0.92 discount factor. Training fixtures start individual encounters directly. The validation seed is separate from training.
 
 With the local launcher running, use `node training/check.mjs` to test both full campaigns, including taking control and switching games. It uses a separate browser profile and advances the game clock for testing.
+
+With a local server on port 8765, run `node training/cosmic-field.mjs 8765` to check platform and pickup density, resizing and black hole limits. Use `node training/background.mjs 8765 --cosmic` to check flight continuity across tab switches and hidden reloads.
 
 Run `node training/background.mjs` with the local server running to check actual tab changes, hidden play and manual takeover. Run `node training/background.mjs 8765 --blackline` to check the Godot race, including two tab switches, WASD takeover and explicit pause. Add `--long` to verify that the car stops at the math pit after using its initial 60 E and any perfect-bend rewards. Use `--boost` instead to check that the pilot earns and activates boost in a hidden Knockout race. Use `--boost --sprint` to check a longer burst in Sprint. The test launches a separate Chrome profile. Set `CHROME_PATH` for a custom browser location or add `--no-worker` after the port to test the timer fallback.
 

@@ -81,7 +81,7 @@ async function open(game) {
   await configureClock();
   await toggle(true);
   await until("document.title.startsWith('Autopilot')");
-  return {read,until,toggle,activate};
+  return {read,until,toggle,activate,reload:()=>send("Page.reload",{},sessionId)};
 }
 
 async function checkBlackline(){
@@ -177,6 +177,8 @@ try {
   await once(browser,'spawn');
   if(process.argv.includes('--blackline')){
     await checkBlackline();
+  } else if(process.argv.includes('--cosmic')){
+    await checkCosmic();
   } else await checkClassic();
 } finally {
   if(browser.pid && browser.exitCode===null){
@@ -215,4 +217,56 @@ async function checkClassic(){
   await wait(1500);
   assert.deepEqual(await mine.read(saved),paused);
   console.log('Hidden battle, tutorial, mining and manual takeover passed.');
+}
+
+async function checkCosmic(){
+  const game=await open('cosmic');
+  const hidden='document.hidden && frames[0].document.hidden';
+  const active="frames[0]?.cosmicAutopilot?.status().enabled";
+  const sample=()=>game.read("frames[0].eval('({score,gameState,paused,viewHeight,ticks:expedition.ticks,...cosmicAutopilot.status()})')");
+  await game.until("frames[0].eval('score>0.15')");
+  const start=await sample();
+  await game.read("frames[0].dispatchEvent(new KeyboardEvent('keydown',{code:'Digit3',metaKey:true}))");
+  assert((await sample()).ticks>=start.ticks,'Shortcut restarted flight');
+  const other=await send('Target.createTarget',{url:'about:blank'});
+  await game.until(hidden);
+  await game.until("frames[0].cosmicAutopilot.status().backgroundTicks>30");
+  const away=await sample();
+  assert(away.score>=start.score && away.ticks>start.ticks && away.attempts===start.attempts);
+  // Reproduce a temporary iframe shrink on returning from another tab.
+  await game.read("document.querySelector('iframe').style.cssText='position:fixed;height:120px;min-height:0;top:0;left:0'");
+  await game.activate();
+  await game.until('!document.hidden && frames[0].innerHeight===120');
+  await wait(800);
+  const back=await sample();
+  assert.equal(back.viewHeight,start.viewHeight);
+  assert(back.enabled && back.attempts===start.attempts && back.score>=away.score);
+  await game.read("document.querySelector('iframe').style.cssText=''");
+  await send('Target.activateTarget',other);
+  await game.until(hidden);
+  const checkpoint=await sample();
+  const origin=await game.read('performance.timeOrigin');
+  await game.reload();
+  await game.until('performance.timeOrigin!=='+origin+' && '+active);
+  await game.until(hidden);
+  const restored=await sample();
+  assert(restored.score>=checkpoint.score && restored.ticks>=checkpoint.ticks);
+  assert.equal(restored.attempts,checkpoint.attempts);
+  await game.until("frames[0].cosmicAutopilot.status().backgroundTicks>20");
+  console.log('Cosmic flight continued across tab switches, resize and hidden reload',start.score,back.score,restored.score);
+  // End a flight through the ordinary fall boundary in this disposable tab.
+  await game.read("frames[0].eval('player.y=viewHeight+200;player.vy=10')");
+  await game.until("frames[0].eval('gameState')==='gameover'");
+  await wait(800);
+  await game.activate();
+  await game.until('!document.hidden');
+  await wait(600);
+  const result=await sample();
+  assert(!result.enabled && result.gameState==='gameover' && result.score>=restored.score);
+  assert.equal(result.attempts,start.attempts);
+  await game.toggle(true);
+  await game.until("frames[0].eval('gameState')==='playing'");
+  assert.equal((await sample()).attempts,start.attempts+1);
+  await game.toggle(false);
+  console.log('Background loss preserved final altitude until explicit restart.');
 }
