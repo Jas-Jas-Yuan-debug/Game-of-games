@@ -1903,7 +1903,7 @@ function installPilot(resumed = null) {
 // ==UserScript==
 // @name         Cosmic Barracuda Autopilot
 // @namespace    local.cosmic-barracuda
-// @version      1.7.0
+// @version      1.8.0
 // @description  Predict landings, steer, dodge, shoot, and retry automatically.
 // @match        https://cosmicbarracuda.netlify.app/*
 // @run-at       document-idle
@@ -1923,7 +1923,7 @@ function installPilot(resumed = null) {
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const disposableHazards = new Set(["snow", "hail"]);
   const unshootable = new Set(["snow", "hail", "lightning", "blackhole"]);
-  const VERSION = "1.7.0";
+  const VERSION = "1.8.0";
 
   function padPosition(p, s, tick) {
     if (!p.moving) return p.x;
@@ -2068,7 +2068,7 @@ function installPilot(resumed = null) {
         const precision = Math.max(0, Math.abs(x - px - pad.width / 2) - pad.width * .2);
         let pickup = 0;
         for (const p of s.props) {
-          if (Math.abs(p.y + 20 - pad.y) < 3) {
+          if (Math.abs(p.y + 20 - pad.y) < 3 && p.x>=pad.x-1 && p.x<=pad.x+pad.width) {
             pickup = Math.max(pickup, ({ rocket: 110, star: 65, shield: 55, spring: 40,
               bubble: 28, lasagna: 15, parachute: 8 })[p.type] || 0);
           }
@@ -2225,7 +2225,24 @@ function installPilot(resumed = null) {
   }
 
   function plan(s) {
-    if (s.objective || s.stageIndex >= 13 || s.power.spring > 0 || s.power.rocket > 0 ||
+    // While the rocket is burning, all current pads may scroll away.
+    // Resume full collision prediction 24 ticks before thrust ends.
+    // At top speed, reversing to avoid a hazard takes more than one plan.
+    if(s.power.rocket && s.power.rocketTarget>s.score+s.mult*18*24 && !s.objective && !s.waitingForFinale){
+      const period=s.width+s.player.width;
+      const remaining=(s.power.rocketTarget-s.score)/s.mult;
+      let best=null;
+      for(const pad of s.platforms){
+        let dx=pad.x+pad.width/2-s.player.x;
+        dx-=Math.round(dx/period)*period;
+        let cost=Math.abs(dx)*.55+pad.y;
+        for(const h of s.hazards)if(h.type==='blackhole' && h.y+h.height/2+remaining<s.height/2+225)
+          cost+=5*Math.max(0,250-Math.abs(pad.x+pad.width/2-h.x-h.width/2));
+        if(!best||cost<best.cost)best={cost,pad,action:steer(dx,s.player.vx,s.accel,s.friction),time:15,risk:0};
+      }
+      if(best)return best;
+    }
+    if (s.width>600 || s.objective || s.stageIndex >= 13 || s.power.spring > 0 || s.power.rocket > 0 ||
         s.props.some(p=>p.type==='rocket'||p.type==='spring') ||
         s.hazards.some(h => h.type === "blackhole" || !unshootable.has(h.type))) return physicalPlan(s);
     const vertical = verticalPath(s), targets = targetsFor(s, vertical);
@@ -2470,6 +2487,10 @@ function installPilot(resumed = null) {
       const distance = h.type === 'blackhole' || (b.muscle && !unshootable.has(h.type))
         ? Math.hypot(hx - b.x, hy - b.y) : Infinity;
       if (h.type === 'blackhole' && !b.rocket && distance < 220 && distance > 10) {
+        // Even a star cannot stop gravity. Penalize time in the pull field
+        // before reaching the core, especially when it fights the climb.
+        b.enteredPull=true;
+        b.risk += 3 + (220-distance)*.06 + (hy>b.y ? 4 : 0);
         b.vx += (hx - b.x) / distance * .8; b.vy += (hy - b.y) / distance * .8;
       }
       if (b.muscle && !unshootable.has(h.type) && distance < 120) { consumePredicted(b, 'goneHazards', i); continue; }
@@ -2512,7 +2533,7 @@ function installPilot(resumed = null) {
         const mult=w.stages?.[body.stageIndex]?.mult??w.mult;
         const boost=Math.min(2400,Math.max(0,body.rocketTarget-start.altitude)/mult);
         reward+=boost*5+120;extraFrames+=(boost+Math.max(0,body.y+body.camera-w.height/2))/18;rocketPickup=true;
-      }else if(type==='spring'&&start.spring<45){reward+=400;springPickup=true;}
+      }else if(type==='spring'&&start.spring-time<160){reward+=400;springPickup=true;}
       else if(type==='star')reward+=100;
       else if(type==='shield'&&!start.shield)reward+=90;
       else if(type==='lasagna')reward+=body.muscle&&!start.muscle?900:25;
@@ -2555,12 +2576,21 @@ function installPilot(resumed = null) {
   }
 
   function physicalTargets(w, body) {
-    // Do not spend a full rollout aiming for the far side of a wide field.
+    // Cull by the descending crossing time, including the wrapped image.
+    // Near a gravity field the arc is no longer ballistic: keep escape options.
     const period=w.width+w.player.width;
-    const reach=180*w.speed+85; // longest rollout plus pad and player radii
+    const curved=body.rocket || holeClearance(w,body)<600;
+    const foot=body.y+w.player.height/2;
     return w.sortedPads.filter(({p}) => {
+      if(p.y+body.camera>=w.height+50)return false;
       const dx=Math.abs(p.x+p.width/2-body.x);
-      return p.y+body.camera<w.height+50 && p.y>body.y-400 && Math.min(dx,period-dx)<=reach;
+      const gap=Math.min(dx,period-dx)-p.width/2-w.player.width/2-16;
+      if(curved)return gap<=180*w.speed;
+      const dy=p.y-foot+5;
+      const d=body.vy**2+2*w.gravity*dy;
+      if(d<0 || (dy<0 && body.vy>=0))return false;
+      const time=body.parachute>0 ? 180 : (Math.sqrt(d)-body.vy)/w.gravity+2;
+      return gap<=time*w.speed;
     });
   }
 
@@ -2585,7 +2615,7 @@ function installPilot(resumed = null) {
   function rocketPotential(w,body,padIndex){
     let reward=0;
     for(let i=0;i<w.props.length;i++)if(!body.goneProps?.has(i)&&w.anchors[i]===padIndex){
-      if(w.props[i].type==='spring'&&(w.power.spring||0)<45){reward=Math.max(reward,1600);continue;}
+      if(w.props[i].type==='spring'&&body.spring<160){reward=Math.max(reward,1600);continue;}
       if(w.props[i].type!=='rocket')continue;
       const next=w.stages?.[Math.min(body.stageIndex+1,w.stages.length-1)]?.threshold??w.nextThreshold;
       const mult=w.stages?.[body.stageIndex]?.mult??w.mult;
@@ -2616,7 +2646,7 @@ function installPilot(resumed = null) {
   }
 
   function landingPull(w,body){
-    if (w.directAscent || body.rocket || body.landing<0) return 0;
+    if (body.rocket || body.landing<0) return 0;
     let downward=0;
     for(const i of w.holes){
       const h=w.hazards[i];
@@ -2638,8 +2668,38 @@ function installPilot(resumed = null) {
     // Climbing back from the lower half of the screen is real route progress,
     // even before the camera can scroll. Otherwise repeated low bounces win.
     const recoveryClimb=Math.max(0,Math.min(w.player.y-body.y,w.player.y-w.height/2));
-    const progress=body.camera+boost+recoveryClimb*.7;
+    const drop=Math.max(0,body.y+body.camera-w.height/2);
+    const progress=body.camera+boost+recoveryClimb*.7-(body.rocket?0:drop*.65);
+    // A higher takeoff, especially at the end of a spring flight, can
+    // cut out a whole bounce. Favor lanes leading to the next upgrade.
     let resource=0;
+    if(!body.rocket){
+      const period=w.width+w.player.width;
+      let approach=0;
+      for(let i=0;i<w.props.length;i++){
+        const prop=w.props[i];
+        if(body.goneProps?.has(i) || (prop.type!=='rocket' && prop.type!=='spring'))continue;
+        if(prop.type==='spring' && body.spring>160)continue;
+        const climb=body.y+w.player.height/2-prop.y-prop.height;
+        if(climb<0 || climb>450)continue;
+        const dx=Math.abs(prop.x+prop.width/2-body.x);
+        const gap=Math.min(dx,period-dx);
+        const reach=body.spring>0?510:310;
+        const weight=prop.type==='rocket'?540:380;
+        approach=Math.max(approach,weight*clamp(1.25-gap/reach,0,1));
+      }
+      resource+=approach;
+    }
+    // Keep a path around the next well before reaching its pull radius.
+    // Black holes do not wrap, so either edge can be a safe exit.
+    if(!body.rocket && !w.objective)for(const i of w.holes){
+      const hole=w.hazards[i];
+      if(body.goneHazards?.has(i) || hole.ttl<=body.tick+24)continue;
+      const dy=body.y-hole.y-hole.height/2;
+      if(dy<0 || dy>520)continue;
+      const dx=Math.abs(body.x-hole.x-hole.width/2);
+      resource-=Math.max(0,270-dx)*Math.min(1,(520-dy)/270)*1.6;
+    }
     if(!w.shield && !w.objective && body.stageIndex>=11){
       if(body.shield)resource+=180;
       if(body.gateCount>w.gateCount)resource+=80;
@@ -2649,7 +2709,7 @@ function installPilot(resumed = null) {
       if(type==='shield')resource+=18;
       else if(type==='star')resource+=20;
       else if(type==='lasagna')resource+=body.muscle&&!w.muscle?180:5;
-      else if(type==='spring'&&(w.power.spring||0)<45){
+      else if(type==='spring'&&(w.power.spring||0)<160){
         const bounce=Math.abs(w.bounce||-8.5);
         const extraHeight=(bounce*bounce*2.25-bounce*bounce)/(2*w.gravity);
         resource+=Math.min(3,body.spring/85)*extraHeight*.8;
@@ -2663,11 +2723,23 @@ function installPilot(resumed = null) {
     const start = candidate.state;
     if (start.rocket) return physicalRouteValue(w,start);
     let best=null;
-    const targets = physicalTargets(w, start).filter(({p}) => p.y > start.y - 200).slice(-6);
-    for (const {p, i} of targets) for (const image of imageChoices(w, start, i)) {
+    // Search the highest reachable landings across lanes, plus pickup
+    // detours. Taking the last six pads of the sorted list favored low rows.
+    const targets = physicalTargets(w,start);
+    const shortlist = targets.filter(({p,i},n)=>{
+      if(n<6 || rocketPotential(w,start,i)>0)return true;
+      const dx=Math.abs(p.x+p.width/2-start.x);
+      return p.y>start.y-160 && p.y<start.y+50 && Math.min(dx,w.width+w.player.width-dx)<320;
+    });
+    for (const {p, i} of shortlist) for (const image of imageChoices(w, start, i)) {
       for (const offset of [0, -p.width * .3, p.width * .3]) {
         const next = physicalRollout(w, start, i, image, offset, 0, 125);
-        if(next){const value=physicalRouteValue(w,next.state);if(!best||value.value>best.value)best=value;}
+        if(next){
+          const value=physicalRouteValue(w,next.state);
+          if(next.rocketPickup)value.value+=2400;
+          else if(next.springPickup)value.value+=1500;
+          if(!best||value.value>best.value)best=value;
+        }
       }
     }
     if(best)return best;
@@ -2700,14 +2772,15 @@ function installPilot(resumed = null) {
     if(!best)return true;
     const safe=candidate.futureRisk<10000,oldSafe=best.futureRisk<10000;
     if(safe!==oldSafe)return safe;
-    // The requested policy prefers a reachable upgrade over a plain bounce:
-    // rocket first, then a spring we do not already have. Fatal paths have
-    // already been rejected by the simulator; time/rate breaks equal tiers.
+    // After mission and safety checks, take the rocket first, then a
+    // new spring or a useful refresh. Break ties by route value.
     if(safe){
       if(!!candidate.state?.earlyGate!==!!best.state?.earlyGate)return !candidate.state?.earlyGate;
       if(!!candidate.goalTick!==!!best.goalTick)return !!candidate.goalTick;
       // A rocket may scroll a mission item offscreen before it can be picked up.
       if(!!candidate.leavesObjective!==!!best.leavesObjective)return !candidate.leavesObjective;
+      // Prefer a clear approach to a detour through a gravity well.
+      if(!!candidate.state.enteredPull!==!!best.state.enteredPull)return !candidate.state.enteredPull;
       const upgrade=candidate.rocketPickup?2:candidate.springPickup?1:0;
       const oldUpgrade=best.rocketPickup?2:best.springPickup?1:0;
       if(upgrade!==oldUpgrade)return upgrade>oldUpgrade;
@@ -3094,7 +3167,7 @@ function installPilot(resumed = null) {
     }
     const prior=continuePhysicalPlan(w,start,s.priorActions);
     const reuse=s.reusePlan&&(!s.escapeReady||s.escapeCooldown);
-    if(prior&&reuse && (!w.objective || prior.goalTick))return {...prior,reused:true,futureRisk:0};
+    if(prior&&reuse && !prior.state.enteredPull && (!w.objective || prior.goalTick))return {...prior,reused:true,futureRisk:0};
     if(reuse&&s.priorSurvivalActions?.length){
       let b=start;const preview=[];
       for(const action of s.priorSurvivalActions){b=advanceBody(w,b,action);if(preview.length<6)preview.push(physicalPreview(b));if(b.dead)break;}
@@ -3103,9 +3176,9 @@ function installPilot(resumed = null) {
     }
     let incumbent=null;
     if(prior)incumbent={...prior,...physicalContinuation(w,prior)};
-    const strategicRocket=w.props.some((p,i)=>(p.type==='rocket'||p.type==='spring'&&start.spring<45)&&
-      p.y>start.y-30&&p.y+start.camera<w.height+30&&w.anchors[i]>=0);
-    for (const {p, i} of physicalTargets(w, start)) for (const image of imageChoices(w, start, i)) {
+    const targets=physicalTargets(w,start);
+    const strategicRocket=targets.some(({i})=>rocketPotential(w,start,i)>0);
+    for (const {p, i} of targets) for (const image of imageChoices(w, start, i)) {
       for (const offset of [0, -Math.min(14,p.width*.3), Math.min(14,p.width*.3)]) for (const kick of strategicRocket?[0,-8,8,-20,20,-32,32]:[0,-8,8,-16,16]) {
         const result = physicalRollout(w, start, i, image, offset, kick);
         if (result) candidates.push(result);
@@ -3209,6 +3282,7 @@ function installPilot(resumed = null) {
   let target = null, attempts = inherited.attempts || 0, bestAltitude = inherited.bestAltitude || 0, restartTimer = null;
   let lastState = gameState, lastVy = player.vy, lastRocket = activePowerups.rocket;
   let lastLandings = expedition.landings, lastPlatformCount = platforms.length;
+  let lastWidth=viewWidth,lastHeight=viewHeight,lastProps=props.length;
   let lastPlanMs = 0, totalPlans = 0, lastError = "", uiTicks = 0;
   let autoRetry = inheritedRetry, backgroundEnabled = inherited.backgroundEnabled ?? true, inBackgroundStep = false;
   let backgroundWorker = null, workerURL = null, wakePending = false, wakeTimer = null;
@@ -3382,9 +3456,7 @@ function installPilot(resumed = null) {
       priorHoldActions:target?.holding?[...plannedActions]:[],
       priorEscapeActions:target?.escape?[...plannedActions]:[],
       priorSurvivalActions:target?.survival?[...plannedActions]:[],
-      // Alternate the two ascent strategies after a failed run.
-      directAscent:attempts>0 && attempts%2===0,
-      stalledTicks,escapeReady:(stalledTicks>=480 && currentStageIndex>=13) || stalledTicks>=120&&hazards.some(h=>h.type==='blackhole'&&
+      stalledTicks,escapeReady:(stalledTicks>=480 && currentStageIndex>=13) || stalledTicks>=85&&hazards.some(h=>h.type==='blackhole'&&
         Math.hypot(player.x-h.x-h.width/2,player.y-h.y-h.height/2)<260),escapeCooldown,reusePlan:routeReviewIn>0,
       objective:expeditionGoal(),
       encounter: expedition.encounter ? {kind:expedition.encounter.config.kind,phase:expedition.encounter.phase,
@@ -3494,7 +3566,8 @@ function installPilot(resumed = null) {
     const goalProgress=expedition.encounter?.phase==='active' ? expedition.encounter.progress : -1;
     const goalChanged=goalProgress!==previousGoalProgress;
     previousGoalProgress=goalProgress;
-    const changed = goalChanged || expedition.landings !== lastLandings || platforms.length !== lastPlatformCount || hazards.length !== lastHazardCount ||
+    const resized=viewWidth!==lastWidth || viewHeight!==lastHeight;
+    const changed = resized || props.length!==lastProps || goalChanged || expedition.landings !== lastLandings || platforms.length !== lastPlatformCount || hazards.length !== lastHazardCount ||
       activePowerups.rocket !== lastRocket || activePowerups.spring > lastSpring ||
       activePowerups.star > lastStar || activePowerups.parachute > lastParachute;
     const predictionMiss = expectedNext && (Math.abs(player.x-expectedNext.x)>.3 || Math.abs(player.y-expectedNext.y)>.3 ||
@@ -3503,6 +3576,10 @@ function installPilot(resumed = null) {
     if (bounced || changed || predictionMiss || shotFired || --thinkIn <= 0) {
       const began = performance.now();
       if(changed||bounced||predictionMiss||shotFired)routeReviewIn=0;
+      if(resized){
+        plannedActions=[];target=null;resetRouteWorker();
+        escapeCooldown=0;nextScout=0;
+      }
       const s = snapshot();
       target = (!s.waitingForFinale && s.objective?.kind!=='gate' && routeReply && acceptWorkerEscape(s)) || plan(s);
       if(!target.reused&&!target.continuedEscape)routeReviewIn=24;
@@ -3535,6 +3612,7 @@ function installPilot(resumed = null) {
     if(recentFlight.length>120)recentFlight.shift();
     if(++traceTicks%15===0||player.y>viewHeight*.75)replaySnapshot=JSON.parse(JSON.stringify(snapshot()));
     lastVy = player.vy; lastLandings = expedition.landings;
+    lastWidth=viewWidth;lastHeight=viewHeight;lastProps=props.length;
     lastPlatformCount = platforms.length; lastRocket = activePowerups.rocket;
     lastHazardCount = hazards.length;lastSpring = activePowerups.spring;
     lastParachute = activePowerups.parachute;lastStar = activePowerups.star;
