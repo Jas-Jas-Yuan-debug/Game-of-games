@@ -1,24 +1,24 @@
 --- a/race.gd
 +++ b/race.gd
-@@ -330,0 +331,3 @@
+@@ -351,0 +352,3 @@
 +var pilot_callback: JavaScriptObject
 +var web_document: JavaScriptObject
 +var web_window: JavaScriptObject
-@@ -380 +383,5 @@
+@@ -407 +410,5 @@
 -		JavaScriptBridge.get_interface("window").addEventListener("pagehide",leave_callback)
 +		web_window=JavaScriptBridge.get_interface("window")
 +		web_window.addEventListener("pagehide",leave_callback)
 +		if web_window.blacklinePilot != null:
 +			web_document=JavaScriptBridge.get_interface("document")
 +			pilot_callback=JavaScriptBridge.create_callback(background_drive)
-@@ -817,2 +824,4 @@
+@@ -859,2 +866,4 @@
 -		if page=="race": open_page("pause")
 -		else: save_run()
 +		if page=="race" and not (autopilot and pilot_callback != null):
 +			open_page("pause")
 +		else:
 +			save_run()
-@@ -820,0 +830,12 @@
+@@ -862,0 +872,12 @@
 +# Background wakeups advance the same steering, physics, supplies and events.
 +# Keep rendering and keyboard input on the visible Godot loop only.
 +func background_drive(args):
@@ -31,9 +31,9 @@
 +		save_run()
 +		save_clock=0.0
 +
-@@ -821,0 +843 @@
+@@ -863,0 +885 @@
 +	if autopilot and web_document != null and web_document.hidden: return
-@@ -917,0 +940,2 @@
+@@ -960,0 +983,2 @@
 +	if pilot_callback != null:
 +		web_window.blacklinePilot(pilot_callback if enabled else null)
 --- a/pilot.gd

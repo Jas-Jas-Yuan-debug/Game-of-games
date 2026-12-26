@@ -113,6 +113,11 @@ async function checkBlackline(){
   const pilotOn="document.title.startsWith('Autopilot')";
   await race.until(pilotOn);
   await race.until(save+'.distance_m > 1');
+  // The music shortcut should preserve both pilot state and driving input.
+  const music="localStorage.getItem('blackline.music.v1')";
+  await race.key('l','KeyL',76);
+  await race.until(music+"==='off'");
+  assert(await race.read(pilotOn));
   const before=await progress();
   console.log('Driving',before);
   const other=await send('Target.createTarget',{url:'about:blank'});
@@ -147,6 +152,11 @@ async function checkBlackline(){
   await race.until('!document.hidden');
   await race.until(save+'.distance_m > '+after.distance_m);
   assert(await race.read(pilotOn));
+  assert.equal(await race.read(music),'off');
+  await race.key('l','KeyL',76);
+  await race.until(music+"==='on'");
+  assert(await race.read(pilotOn));
+  console.log('Music toggled across tab switches without interrupting the pilot.');
   await race.key('w','KeyW',87);
   await race.until('!'+pilotOn);
   await send('Target.activateTarget',other);
