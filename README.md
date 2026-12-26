@@ -47,7 +47,9 @@ With autopilot on, you can switch browser tabs. The game keeps playing in the or
 
 **Cosmic Barracuda** fills the game area. Use the launcher's fullscreen button to hide the sidebar. Each 600 pixels of width adds another route on average, with at least one route on small screens. Each new landing has a 13% chance of a pickup. Black holes expire after 12 seconds of game time. The limit is one per full 600 pixels of width, with a minimum of one and a maximum of three.
 
-The Cosmic Barracuda pilot compares landings across the field, including jumps through the screen edges. It prefers clear approaches, then rockets and springs. It looks ahead to the next jump, accounts for remaining spring time and replans after resizing. During a rocket flight it lines up for a safe exit and checks the hazards it will face when thrust ends.
+The Cosmic Barracuda pilot searches up to five jumps ahead, including routes through the screen edges. A predicted rocket pickup takes priority over a spring. A PPO policy helps rank intermediate landings. The pilot releases steering and fire on pickup and waits for thrust to end before taking control again. Existing momentum may still carry the player sideways. Some rockets can scroll away or be out of reach.
+
+Manual play pauses on focus loss. With the pilot enabled, switching tabs keeps the flight running while the browser allows background work. Press P or use Pause to stop it deliberately.
 
 A hidden Cosmic Barracuda tab keeps a local session checkpoint for browser reloads. If the pilot loses while you are away, the final altitude stays on screen until you start a new flight.
 
@@ -72,6 +74,10 @@ With the local launcher running, use `node training/check.mjs` to test both full
 With a local server on port 8765, run `node training/cosmic-field.mjs 8765` to check platform and pickup density, resizing and black hole limits. Use `node training/background.mjs 8765 --cosmic` to check flight continuity across tab switches and hidden reloads.
 
 Run `node training/cosmic-pilot.mjs 8765` to check pickup choices, edge crossings and black hole avoidance. Add `--bench` for 24 seeded flights of 45 simulated seconds each. Run with `--extra` for 12 more flights at 390×844, 1366×768 and 2560×1440. Use `--bench --html=/path/to/previous.html` to run the same benchmark on a previous build. Climb is measured in vertical pixels scrolled to account for different altitude scales across stages. Pull counts ticks inside a gravity field without rocket protection.
+
+Use `--pursuit` for 48 branching rocket courses or `--supercluster` for 24 flights starting at 312.2K LY. Use `--endurance` to extend the six 542×423 Supercluster cases to 60 seconds. The tests track steering and firing during rocket thrust.
+
+Run `node training/cosmic-ppo.mjs 600 training/cosmic-ppo.json` to resume training for another ten minutes. A new output path starts from the initial heuristic. Training uses the game's landing predictor on randomized courses of up to six jumps. Replace `600` with `--evaluate` to compare the initial and trained policies on 2,000 fixed test courses, or with `--install` to embed the trained weights in the game. Run the browser tests after installing.
 
 Run `node training/background.mjs` with the local server running to check actual tab changes, hidden play and manual takeover. Run `node training/background.mjs 8765 --blackline` to check the Godot race, including tab switches, music controls, WASD takeover and explicit pause. Add `--long` to verify that the car stops at the math pit after using its initial 60 E and any perfect-bend rewards. Use `--boost` instead to check that the pilot earns and activates boost in a hidden Knockout race. Use `--boost --sprint` to check a longer burst in Sprint. The test launches a separate Chrome profile. Set `CHROME_PATH` for a custom browser location or add `--no-worker` after the port to test the timer fallback.
 

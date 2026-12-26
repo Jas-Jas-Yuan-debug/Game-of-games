@@ -81,7 +81,7 @@ async function open(game) {
   await configureClock();
   await toggle(true);
   await until("document.title.startsWith('Autopilot')");
-  return {read,until,toggle,activate,reload:()=>send("Page.reload",{},sessionId)};
+  return {read,until,toggle,activate,sessionId,reload:()=>send("Page.reload",{},sessionId)};
 }
 
 async function checkBlackline(){
@@ -238,19 +238,30 @@ async function checkCosmic(){
   const start=await sample();
   await game.read("frames[0].dispatchEvent(new KeyboardEvent('keydown',{code:'Digit3',metaKey:true}))");
   assert((await sample()).ticks>=start.ticks,'Shortcut restarted flight');
-  const other=await send('Target.createTarget',{url:'about:blank'});
+  // Headless Chrome delivers the Mac chord but may not act on it.
+  // Activate another real tab while the modifier is down.
+  const chord=(type,key,code,windowsVirtualKeyCode,modifiers)=>
+    send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode,modifiers},game.sessionId);
+  const other=await send('Target.createTarget',{url:'about:blank',background:true});
+  await game.read('frames[0].focus()');
+  await chord('rawKeyDown','Meta','MetaLeft',91,4);
+  await chord('rawKeyDown','2','Digit2',50,4);
+  await send('Target.activateTarget',other);
   await game.until(hidden);
   await game.until("frames[0].cosmicAutopilot.status().backgroundTicks>30");
   const away=await sample();
+  assert(away.enabled && !away.paused && away.backgroundTicks>start.backgroundTicks);
   assert(away.score>=start.score && away.ticks>start.ticks && away.attempts===start.attempts);
   // Reproduce a temporary iframe shrink on returning from another tab.
   await game.read("document.querySelector('iframe').style.cssText='position:fixed;height:120px;min-height:0;top:0;left:0'");
   await game.activate();
   await game.until('!document.hidden && frames[0].innerHeight===120');
+  await chord('keyUp','2','Digit2',50,4);
+  await chord('keyUp','Meta','MetaLeft',91,0);
   await wait(800);
   const back=await sample();
   assert.equal(back.viewHeight,start.viewHeight);
-  assert(back.enabled && back.attempts===start.attempts && back.score>=away.score);
+  assert(back.enabled && !back.paused && back.attempts===start.attempts && back.score>=away.score);
   await game.read("document.querySelector('iframe').style.cssText=''");
   await send('Target.activateTarget',other);
   await game.until(hidden);
@@ -277,6 +288,20 @@ async function checkCosmic(){
   await game.toggle(true);
   await game.until("frames[0].eval('gameState')==='playing'");
   assert.equal((await sample()).attempts,start.attempts+1);
+  // Explicit pause still belongs to the player, including after a tab switch.
+  await game.read('frames[0].focus()');
+  await game.read("frames[0].dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))");
+  await game.until("frames[0].eval('paused')");
+  const held=await sample();
+  await send('Target.activateTarget',other);
+  await game.until(hidden);
+  await wait(500);
+  await game.activate();
+  await game.until('!document.hidden');
+  const resumed=await sample();
+  assert(resumed.paused && held.ticks===resumed.ticks);
+  await game.read("frames[0].dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))");
+  await game.until("frames[0].eval('!paused')");
   await game.toggle(false);
-  console.log('Background loss preserved final altitude until explicit restart.');
+  console.log('Background loss and intentional pause preserved.');
 }
